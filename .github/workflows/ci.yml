@@ -1,0 +1,39 @@
+name: APEX CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: apex
+          POSTGRES_PASSWORD: apex_dev_password
+          POSTGRES_DB: apex_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://apex:apex_dev_password@localhost:5432/apex_test
+      JWT_ACCESS_SECRET: ci-only-access-secret-0123456789
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-0123456789
+      APP_ORIGIN: http://localhost:5173
+      EMAIL_DEV_MODE: 'console'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema apps/api/prisma/schema.prisma
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test

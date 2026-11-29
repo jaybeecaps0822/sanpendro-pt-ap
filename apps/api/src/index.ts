@@ -1,0 +1,48 @@
+import './env';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import morgan from 'morgan';
+import { env } from './env';
+import { authRouter } from './routes/auth';
+import { healthRouter } from './routes/health';
+import { patientsRouter } from './routes/patients';
+import { tasksRouter } from './routes/tasks';
+import { notificationsRouter } from './routes/notifications';
+import { notesRouter } from './routes/notes';
+import { studentsRouter } from './routes/students';
+import { reviewsRouter } from './routes/reviews';
+import { patientDraftsRouter } from './routes/patientDrafts';
+import { appointmentsRouter } from './routes/appointments';
+import { errorHandler, notFound } from './middleware/error';
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(helmet({ contentSecurityPolicy: false })); // CSP handled at the web layer/static host
+  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use(morgan(env.port === 4000 && process.env.NODE_ENV !== 'production' ? 'dev' : 'combined'));
+
+  app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/patients', patientsRouter);
+  app.use('/api/tasks', tasksRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/notes', notesRouter);
+  app.use('/api/students', studentsRouter);
+  app.use('/api/reviews', reviewsRouter);
+  app.use('/api/patient-drafts', patientDraftsRouter);
+  app.use('/api/appointments', appointmentsRouter);
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}
+
+if (require.main === module) {
+  const app = createApp();
+  app.listen(env.port, '0.0.0.0', () => {
+    console.log(`APEX API listening on http://0.0.0.0:${env.port}`);
+  });
+}

@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../prisma';
+import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
+import { asyncHandler } from '../middleware/error';
+import { httpError } from '../lib/http';
+export const patientDraftsRouter=Router();patientDraftsRouter.use(requireAuth,requireRole('STUDENT'));
+const draftSchema=z.object({id:z.string().uuid().optional(),form:z.record(z.string().max(5000)),notes:z.record(z.any()),currentStep:z.number().int().min(1).max(8)});
+patientDraftsRouter.get('/',asyncHandler(async(req:AuthedRequest,res)=>{const rows=await prisma.patientDraft.findMany({where:{ownerId:req.user!.id},orderBy:{updatedAt:'desc'},take:20});res.json(rows)}));
+patientDraftsRouter.get('/latest',asyncHandler(async(req:AuthedRequest,res)=>{const row=await prisma.patientDraft.findFirst({where:{ownerId:req.user!.id},orderBy:{updatedAt:'desc'}});res.json(row)}));
+patientDraftsRouter.post('/',asyncHandler(async(req:AuthedRequest,res)=>{const input=draftSchema.parse(req.body);if(input.id){const current=await prisma.patientDraft.findFirst({where:{id:input.id,ownerId:req.user!.id}});if(!current)throw httpError(404,'Draft not found');const row=await prisma.patientDraft.update({where:{id:input.id},data:{form:input.form as any,notes:input.notes as any,currentStep:input.currentStep}});return res.json(row)}const row=await prisma.patientDraft.create({data:{ownerId:req.user!.id,form:input.form as any,notes:input.notes as any,currentStep:input.currentStep}});res.status(201).json(row)}));
+patientDraftsRouter.delete('/:id',asyncHandler(async(req:AuthedRequest,res)=>{const result=await prisma.patientDraft.deleteMany({where:{id:req.params.id,ownerId:req.user!.id}});if(!result.count)throw httpError(404,'Draft not found');res.status(204).end()}));

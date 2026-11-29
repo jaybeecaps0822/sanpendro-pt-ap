@@ -1,0 +1,17 @@
+{
+  "name": "APEX \u2014 Physical Therapy Examination & Documentation",
+  "short_name": "APEX",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#022a4b",
+  "theme_color": "#022a4b",
+  "description": "Standardized Physical Therapy Examination & Documentation \u2014 San Pedro College",
+  "icons": [
+    {
+      "src": "/apex-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
