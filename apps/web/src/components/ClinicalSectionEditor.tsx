@@ -1,38 +1,1725 @@
+import { useEffect, useState } from 'react';
 import { Icon } from './Icons';
-import { MMT_GRADES, DTR_LEGEND, POSTURAL_SEGMENTS, SEED_FAMILY_CONDITIONS, ONSET_OPTIONS, MECHANISM_OPTIONS, FREQUENCY_OPTIONS, CHARACTER_OPTIONS, IRRITABILITY_OPTIONS } from '@apex/shared';
+import {
+  MMT_GRADES,
+  MMT_GRADE_OPTIONS,
+  DTR_LEGEND,
+  POSTURAL_SEGMENTS,
+  SEED_FAMILY_CONDITIONS,
+  ONSET_OPTIONS,
+  MECHANISM_OPTIONS,
+  FREQUENCY_OPTIONS,
+  CHARACTER_OPTIONS,
+  IRRITABILITY_OPTIONS,
+  SIDE_OPTIONS,
+  SYSTEM_STATUS_OPTIONS,
+  BP_SITE_OPTIONS,
+  BP_METHOD_OPTIONS,
+  BP_POSITION_OPTIONS,
+  PR_SITE_OPTIONS,
+  PR_METHOD_OPTIONS,
+  PR_POSITION_OPTIONS,
+  PR_REMARKS_OPTIONS,
+  HR_METHOD_OPTIONS,
+  HR_POSITION_OPTIONS,
+  HR_REMARKS_OPTIONS,
+  TEMP_SIDE_OPTIONS,
+  TEMP_SITE_OPTIONS,
+  TEMP_METHOD_OPTIONS,
+  TEMP_POSITION_OPTIONS,
+  SPO2_SITE_OPTIONS,
+  SPO2_METHOD_OPTIONS,
+  SPO2_POSITION_OPTIONS,
+  SPO2_REMARKS_OPTIONS,
+  RR_BREATHING_PATTERN_OPTIONS,
+  RR_METHOD_OPTIONS,
+  RR_POSITION_OPTIONS,
+  RR_REMARKS_OPTIONS,
+  PALPATION_TEMPERATURE_OPTIONS,
+  ROM_END_FEEL_OPTIONS,
+  BODY_REGIONS,
+  BodyRegion,
+  ROM_CATALOG,
+  MMT_CATALOG,
+} from '@apex/shared';
 
-type Props={section:string;value:any;onChange:(value:any)=>void};
-type Col={key:string;label:string;type?:'text'|'number'|'select'|'textarea';options?:string[];placeholder?:string};
-const empty={SUBJECTIVE:{},OBJECTIVE:{},ASSESSMENT:{},PLAN:{}} as Record<string,any>;
-export function ClinicalSectionEditor({section,value,onChange}:Props){
- const v={...empty[section],...value};
- const set=(key:string,val:any)=>onChange({...v,[key]:val});
- const group=(title:string,children:any,sub?:string)=><section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5"><div className="mb-4"><h4 className="text-xs font-bold text-apex-navy">{title}</h4>{sub&&<p className="mt-1 text-[9px] leading-4 text-slate-400">{sub}</p>}</div>{children}</section>;
- const field=(key:string,label:string,opts:{type?:string;placeholder?:string;rows?:number;options?:string[];min?:number;max?:number;required?:boolean}={})=><label className="block" key={key}><span className="apex-label">{label}{opts.required?' *':''}</span>{opts.options?<select className="apex-input" value={v[key]??''} onChange={e=>set(key,e.target.value)}><option value="">Select…</option>{opts.options.map(x=><option key={x}>{x}</option>)}</select>:opts.rows?<textarea rows={opts.rows} className="apex-input resize-y" value={v[key]??''} placeholder={opts.placeholder??`Enter ${label.toLowerCase()}…`} onChange={e=>set(key,e.target.value)}/>:<input className="apex-input" type={opts.type??'text'} min={opts.min} max={opts.max} value={v[key]??''} placeholder={opts.placeholder??''} onChange={e=>set(key,opts.type==='number'?(e.target.value===''?'':Number(e.target.value)):e.target.value)}/>}</label>;
- const objectFields=(root:string,items:[string,string,any?][],columns=2)=>{const obj=v[root]??{};const update=(k:string,val:any)=>{const next={...obj,[k]:val};if(root==='systemsReview'&&(k==='heightCm'||k==='weightKg')){const h=Number(next.heightCm)||0,w=Number(next.weightKg)||0;next.bmi=h&&w?Number((w/((h/100)**2)).toFixed(1)):'';}set(root,next)};return <div className={`grid gap-3 ${columns===3?'sm:grid-cols-3':columns===1?'grid-cols-1':'sm:grid-cols-2'}`}>{items.map(([k,label,o])=><label key={k} className="block"><span className="apex-label">{label}</span>{o?.options?<select className="apex-input" value={obj[k]??''} onChange={e=>update(k,e.target.value)}><option value="">Select…</option>{o.options.map((x:string)=><option key={x}>{x}</option>)}</select>:o?.rows?<textarea rows={o.rows} className="apex-input" value={obj[k]??''} onChange={e=>update(k,e.target.value)}/>:<input className="apex-input" type={o?.type??'text'} min={o?.min} max={o?.max} value={obj[k]??''} onChange={e=>update(k,o?.type==='number'?(e.target.value===''?'':Number(e.target.value)):e.target.value)}/>}</label>)}</div>};
- const table=(key:string,title:string,cols:Col[],sub?:string,seed?:any[])=>{let rows:any[]=v[key]??[];if(!rows.length&&seed)rows=seed;const update=(i:number,k:string,val:any)=>{const next=[...rows];next[i]={...next[i],[k]:val};set(key,next)};return <div className="overflow-hidden rounded-xl border border-slate-200"><div className="flex items-center justify-between bg-slate-50 px-3 py-2.5"><div><span className="text-[10px] font-bold">{title}</span>{sub&&<p className="text-[8px] text-slate-400">{sub}</p>}</div><button type="button" onClick={()=>set(key,[...rows,Object.fromEntries(cols.map(c=>[c.key,'']))])} className="apex-btn-ghost px-3 py-1.5 text-[9px]"><Icon name="plus" size={12}/>Add row</button></div><div className="overflow-x-auto"><table className="w-full min-w-[550px] border-collapse text-left"><thead><tr>{cols.map(c=><th key={c.key} className="border-b border-slate-100 px-2.5 py-2 text-[8px] font-bold uppercase tracking-wide text-slate-400">{c.label}</th>)}<th className="w-8 border-b border-slate-100"/></tr></thead><tbody>{rows.map((row,i)=><tr key={row.id??i} className="border-b border-slate-50 last:border-0">{cols.map(c=><td key={c.key} className="p-1.5">{c.type==='select'?<select aria-label={c.label} className="apex-input min-w-24 px-2 py-1.5 text-[10px]" value={row[c.key]??''} onChange={e=>update(i,c.key,e.target.value)}><option value="">—</option>{c.options?.map(o=><option key={o}>{o}</option>)}</select>:<input aria-label={c.label} type={c.type??'text'} min={c.type==='number'?0:undefined} className="apex-input min-w-20 px-2 py-1.5 text-[10px]" placeholder={c.placeholder} value={row[c.key]??''} onChange={e=>update(i,c.key,c.type==='number'&&e.target.value!==''?Number(e.target.value):e.target.value)}/>}</td>)}<td className="px-1"><button type="button" aria-label="Remove row" onClick={()=>set(key,rows.filter((_,j)=>i!==j))} className="rounded-lg p-1.5 text-slate-300 hover:bg-rose-50 hover:text-rose-600"><Icon name="close" size={13}/></button></td></tr>)}</tbody></table></div></div>};
- if(section==='SUBJECTIVE')return <div className="space-y-4">
- {group('S.1 · Chief Complaint',<div className="grid gap-3 sm:grid-cols-2">{objectFields('chiefComplaint',[['text','Chief complaint',{rows:2}],['verbatim','Patient’s statement (verbatim)',{rows:2}],['notes','Notes',{rows:2}]])}</div>)}
- {group('S.2 · History of Present Illness',<><div className="grid gap-3 sm:grid-cols-3">{field('onset','Onset',{options:[...ONSET_OPTIONS]})}{field('mechanism','Mechanism of injury',{options:[...MECHANISM_OPTIONS]})}{field('location','Location')}{field('duration','Duration')}{field('frequency','Frequency',{options:[...FREQUENCY_OPTIONS]})}{field('character','Character',{options:[...CHARACTER_OPTIONS]})}{field('nprs','Pain scale · NPRS (0–10)',{type:'number',min:0,max:10})}{field('irritability','Irritability',{options:[...IRRITABILITY_OPTIONS]})}{field('aggravating','Aggravating factors',{rows:2})}{field('relieving','Relieving factors',{rows:2})}{field('chronological','Chronological history',{rows:2})}{field('previousConsultations','Previous consultations',{rows:2})}{field('previousTreatments','Previous treatments',{rows:2})}{field('additional','Additional history',{rows:2})}</div></>)}
- {group('S.3–S.8 · Function, Goals & History',<div className="grid gap-3 sm:grid-cols-2">{field('patientGoals','Patient’s goal(s)',{rows:2})}{field('priorLevelFunction','Prior level of function',{rows:3})}{field('currentLevelFunction','Current level of function',{rows:3})}{field('socialHistory','Social history',{rows:2})}{field('employmentStatus','Employment status')}{field('generalHealthStatus','General health status',{rows:2})}</div>)}
- {group('S.9 · Family Health History',<>{table('familyHealthHx','Condition × family history',[{key:'condition',label:'Condition'},{key:'patient',label:'Patient',type:'select',options:['+','−']},{key:'paternal',label:'Paternal',type:'select',options:['+','−']},{key:'maternal',label:'Maternal',type:'select',options:['+','−']}],'Select + (present) or − (not reported).',SEED_FAMILY_CONDITIONS.map(condition=>({condition,patient:'−',paternal:'−',maternal:'−'})))}<div className="mt-3">{field('familyHxSignificance','Significance',{rows:2})}</div></>)}
- {group('S.10 · Living Environment',objectFields('livingEnvironment',[['residenceType','Residence type'],['layout','Layout'],['stairs','Stairs'],['accessibility','Accessibility'],['barriers','Environmental barriers'],['notes','Notes',{rows:2}]]))}
- {group('S.11 · Social / Health Habits',objectFields('socialHealthHabits',[['smoking','Smoking'],['alcohol','Alcohol'],['diet','Diet'],['physicalActivity','Physical activity'],['notes','Notes',{rows:2}]]))}
- {group('S.12 · Medications',table('medications','Medication list',[{key:'medication',label:'Medication'},{key:'dosage',label:'Dosage'},{key:'frequency',label:'Frequency'},{key:'indication',label:'Indication'}]))}
- {group('S.13 · Past Medical / Surgical History',table('pastMedicalSurgicalHistory','History',[{key:'procedureDiagnosis',label:'Procedure / diagnosis'},{key:'date',label:'Date'},{key:'remarksStatus',label:'Remarks / status'}]))}
- {group('S.14 · Other Ancillary Procedures',table('otherAncillaryProcedures','Ancillary procedures',[{key:'date',label:'Date'},{key:'testProcedure',label:'Test / procedure'},{key:'findings',label:'Findings'}]))}
- </div>;
- if(section==='OBJECTIVE'){const systems=v.systemsReview??{};const ms=systems.musculoskeletal??{};const height=Number(systems.heightCm)||0,weight=Number(systems.weightKg)||0;const bmi=height&&weight?(weight/((height/100)**2)).toFixed(1):'';return <div className="space-y-4">
- {group('O.1 · Systems Review',<div className="space-y-4"><div className="rounded-xl bg-slate-50 p-3"><div className="mb-2 text-[10px] font-bold">Cardiovascular / Pulmonary</div>{objectFields('systemsReview',[['cardiovascularStatus','Status',{options:['Unimpaired','Impaired']}],['edema','Edema']])}{table('vitals','Vital signs',[{key:'parameter',label:'Vital'},{key:'value',label:'Value'},{key:'site',label:'Site'},{key:'method',label:'Method'},{key:'position',label:'Position'},{key:'remarks',label:'Remarks'}],'Enter measured values and method/site/position where applicable.',[{parameter:'BP'},{parameter:'PR'},{parameter:'RR'},{parameter:'HR'},{parameter:'Temperature'},{parameter:'SpO₂'}])}</div><div className="grid gap-3 sm:grid-cols-2">{(['integumentary','musculoskeletal','neuromuscular'] as const).map((name)=><div key={name} className="rounded-xl bg-slate-50 p-3"><div className="mb-2 text-[10px] font-bold capitalize">{name}</div><div className="space-y-2">{objectFields('systemsReview',[[`${name}Status`,'Status',{options:['Unimpaired','Impaired']}]],1)}{name==='integumentary'&&objectFields('systemsReview',[['skinIntegrity','Integrity'],['skinTexture','Texture'],['skinColor','Color'],['skinElasticity','Elasticity'],['integumentaryRemarks','Remarks',{rows:2}]],1)}{name==='musculoskeletal'&&objectFields('systemsReview',[['grossSymmetry','Gross symmetry'],['grossRom','Gross ROM'],['grossStrength','Gross strength'],['musculoskeletalRemarks','Remarks',{rows:2}]],1)}{name==='neuromuscular'&&objectFields('systemsReview',[['gait','Gait'],['locomotion','Locomotion'],['balance','Balance'],['motorFunction','Motor function'],['motorControl','Motor control'],['motorLearning','Motor learning'],['neuromuscularRemarks','Remarks',{rows:2}]],1)}</div></div>)}</div><div className="rounded-xl border border-slate-100 p-3"><div className="mb-2 text-[10px] font-bold">Musculoskeletal measures</div>{objectFields('systemsReview',[['grossSymmetry','Gross symmetry'],['grossRom','Gross ROM'],['grossStrength','Gross strength'],['heightCm','Height (cm)',{type:'number',min:0}],['weightKg','Weight (kg)',{type:'number',min:0}]])}{/* override visual value for computed BMI */}<div className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-[10px] font-bold text-teal-800">Calculated BMI: {bmi||'Enter height and weight'}</div></div><div className="grid gap-3 sm:grid-cols-2">{objectFields('systemsReview',[['communication','Communication'],['affect','Affect'],['cognition','Cognition'],['learningBarriers','Learning barriers'],['learningStyle','Learning style'],['educationNeeds','Education needs']])}</div></div>)}
- {group('O.2.1 · Observational Inspection',objectFields('observation',[['ambulatoryStatus','Ambulatory status'],['bodyType','Body type'],['posturalGaitDeviations','Postural / gait deviations',{rows:2}],['swelling','Swelling'],['scarsWounds','Scars / wounds'],['atrophy','Atrophy'],['assistiveDevices','Assistive devices'],['orthoses','Orthoses'],['notes','Notes',{rows:2}]]))}
- {group('O.2.2 · Palpation',objectFields('palpation',[['temperature','Temperature'],['spasm','Spasm'],['tenderness','Tenderness'],['edema','Edema'],['notes','Notes',{rows:2}]]))}
- {group('O.2.3 · Range of Motion',<>{table('rom','ROM measurements',[{key:'motion',label:'Motion'},{key:'arom',label:'AROM',type:'number'},{key:'prom',label:'PROM',type:'number'},{key:'normal',label:'Normal',type:'number'},{key:'aromDiff',label:'AROM diff',type:'number'},{key:'promDiff',label:'PROM diff',type:'number'},{key:'endFeel',label:'End-feel'}])}<div className="mt-3">{field('significance','Significance',{rows:2})}</div></>,'Enter measured values; any differences or significance must be clinically interpreted by the student.')}
- {group('O.2.4 · Manual Muscle Testing',<>{table('mmt','MMT findings',[{key:'motionMuscleGroup',label:'Motion / muscle group'},{key:'side',label:'Side',type:'select',options:['Right','Left','Bilateral']},{key:'grade',label:'Grade',type:'select',options:MMT_GRADES.map(x=>x.grade)}])}<details className="mt-3 rounded-xl bg-apex-wash p-3"><summary className="cursor-pointer text-[10px] font-bold">MMT grade legend</summary><div className="mt-2 grid gap-1 sm:grid-cols-2">{MMT_GRADES.map(x=><div key={x.grade} className="text-[9px]"><b>{x.grade}</b> — {x.description}</div>)}</div></details><details className="mt-3 rounded-xl bg-slate-50 p-3"><summary className="cursor-pointer text-[10px] font-bold">Deep tendon reflex (DTR) reference</summary><div className="mt-2 grid gap-1 sm:grid-cols-2">{DTR_LEGEND.map(x=><div key={x.grade} className="text-[9px]"><b>{x.grade}</b> — {x.description}</div>)}</div></details><div className="mt-3">{field('significance','Significance',{rows:2})}</div></>)}
- {group('O.2.5 · Postural Assessment',<>{table('posturalAssessment','Postural findings',[{key:'position',label:'Position',placeholder:'Standing'},{key:'segment',label:'Segment',type:'select',options:[...POSTURAL_SEGMENTS]},{key:'anterior',label:'Anterior'},{key:'posterior',label:'Posterior'},{key:'lateral',label:'Lateral'}])}<div className="mt-3">{field('significance','Significance',{rows:2})}</div></>)}
- {group('O.2.6 · Special Tests',table('specialTests','Special tests',[{key:'test',label:'Test'},{key:'procedure',label:'Procedure'},{key:'positiveSign',label:'Positive sign'},{key:'patientResponse',label:'Patient response'},{key:'indication',label:'Indication'}]))}
- {group('O.2.7 · Pain Scale Assessment',objectFields('painScaleAssessment',[['scale','Scale used'],['location','Location'],['score','Score'],['reference','Reference']]))}
- {group('O.2.8 · Assessment Tools / Outcome Measures',table('outcomeMeasures','Outcome measures',[{key:'name',label:'Name'},{key:'date',label:'Date'},{key:'itemScores',label:'Item scores'},{key:'subscaleScores',label:'Subscale scores'},{key:'total',label:'Total'},{key:'scoringReference',label:'Scoring reference'},{key:'significance',label:'Significance'}]))}
- </div>}
- if(section==='ASSESSMENT')return <div className="space-y-4">{group('A.1 · Physical Therapy Diagnosis',field('diagnosis','Student-formulated PT diagnosis',{rows:4,placeholder:'Enter the clinical diagnosis formulated by the student…'}))}{group('A.2 · PT Prognosis',field('prognosis','Student-formulated prognosis',{rows:4,placeholder:'Enter the prognosis formulated by the student…'}))}{group('A.3 · Problem List (ICF)',<div className="space-y-3">{table('impairments','A.3.1 · Impairments',[{key:'problem',label:'Problem / finding'},{key:'priority',label:'Priority',type:'number'}])}{table('activityLimitations','A.3.2 · Activity Limitations',[{key:'problem',label:'Problem / finding'},{key:'priority',label:'Priority',type:'number'}])}{table('participationRestrictions','A.3.3 · Participation Restrictions',[{key:'problem',label:'Problem / finding'},{key:'priority',label:'Priority',type:'number'}])}<p className="text-[9px] text-slate-400">Add, remove, and order your own findings. APEX does not formulate clinical content.</p></div>)}{group('A.4 · Goals',<>{table('goals','Student-formulated goals',[{key:'level',label:'Level',type:'select',options:['Impairment','Activity','Participation']},{key:'horizon',label:'Horizon',type:'select',options:['STG','LTG']},{key:'goal',label:'Goal statement'},{key:'sessions',label:'Sessions',type:'number'},{key:'measure',label:'Measure / criterion'}],'STG: within 4 sessions or fewer. LTG: within 8 sessions or fewer.')}</>)}<div className="rounded-xl bg-amber-50 p-3 text-[10px] leading-5 text-amber-900"><b>Clinical responsibility:</b> diagnosis, prognosis, problem list, and goals are authored by the student. No generated suggestions are provided.</div></div>;
- return <div className="space-y-4">{group('P.1 · Plan of Care',<><div className="grid gap-3 sm:grid-cols-3">{field('frequency','Frequency',{placeholder:'e.g. 3× / week'})}{field('duration','Duration',{placeholder:'e.g. 6 weeks'})}{field('plannedSessions','Planned sessions',{type:'number',min:1})}</div><div className="mt-3">{field('notes','Plan notes',{rows:3})}</div></>)}{group('P.2 · PT Interventions',table('interventions','Intervention plan',[{key:'interventionName',label:'Intervention name'},{key:'bodyRegion',label:'Body region'},{key:'patientPosition',label:'Patient position'},{key:'intensity',label:'Intensity'},{key:'duration',label:'Duration'},{key:'repetitions',label:'Repetitions',type:'number'},{key:'sets',label:'Sets',type:'number'},{key:'otherParameters',label:'Other parameters'}]))}{group('P.3 · Home Exercise Program',table('homeExerciseProgram','Home exercise program',[{key:'exercise',label:'Exercise'},{key:'dosage',label:'Dosage'},{key:'frequency',label:'Frequency'},{key:'instructions',label:'Instructions'}]))}{group('P.4 · Patient / Caregiver Education',table('education','Education plan',[{key:'topic',label:'Topic'},{key:'recipient',label:'Recipient'},{key:'method',label:'Method'},{key:'responseNotes',label:'Notes'}]))}{group('P.5 · Additional Recommendations',table('recommendations','Recommendations',[{key:'recommendation',label:'Recommendation'},{key:'rationale',label:'Student-authored rationale'},{key:'followUp',label:'Follow-up'}]))}</div>;
+type Props = { section: string; value: any; onChange: (value: any) => void };
+type Col = { key: string; label: string; type?: 'text' | 'number' | 'select' | 'textarea'; options?: string[]; placeholder?: string };
+const empty = { SUBJECTIVE: {}, OBJECTIVE: {}, ASSESSMENT: {}, PLAN: {} } as Record<string, any>;
+
+const VITAL_ORDER = ['BP', 'PR', 'HR', 'Temperature', 'SpO₂', 'RR'] as const;
+
+function stripDegree(raw: unknown): string {
+  return String(raw ?? '').replace(/°/g, '').trim();
+}
+
+function formatDegreeInput(nextRaw: string, prevFormatted: string): string {
+  // Handle backspace when user deletes the trailing degree symbol
+  if (prevFormatted.endsWith('°') && nextRaw === prevFormatted.slice(0, -1)) {
+    const trimmed = nextRaw.slice(0, -1);
+    return trimmed ? `${trimmed}°` : '';
+  }
+  const cleaned = nextRaw.replace(/[^0-9.-]/g, '');
+  if (!cleaned) return '';
+  return `${cleaned}°`;
+}
+
+function calcRomDiff(normalRaw: unknown, measuredRaw: unknown): string {
+  const n = Number(stripDegree(normalRaw));
+  const mStr = stripDegree(measuredRaw);
+  if (mStr === '' || Number.isNaN(n) || Number.isNaN(Number(mStr))) return '';
+  return `${n - Number(mStr)}°`;
+}
+
+function isOtherOption(val: string) {
+  return val === 'Other' || val === 'Other: Specify' || val === 'Others: Specify';
+}
+
+function SelectWithSpecify({
+  label,
+  value,
+  specifyValue,
+  options,
+  onChange,
+  onSpecifyChange,
+}: {
+  label: string;
+  value: string;
+  specifyValue?: string;
+  options: readonly string[];
+  onChange: (val: string) => void;
+  onSpecifyChange: (val: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block">
+        <span className="apex-label">{label}</span>
+        <select className="apex-input" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Select…</option>
+          {options.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt}
+            </option>
+          ))}
+        </select>
+      </label>
+      {isOtherOption(value) && (
+        <input
+          className="apex-input"
+          placeholder={`Specify ${label.toLowerCase()}…`}
+          value={specifyValue ?? ''}
+          onChange={(e) => onSpecifyChange(e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
+
+function UnitNumberInput({
+  label,
+  unit,
+  value,
+  onChange,
+}: {
+  label: string;
+  unit: string;
+  value: string | number;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="apex-label">{label}</span>
+      <div className="relative">
+        <input
+          type="number"
+          step="any"
+          min={0}
+          className="apex-input pr-12"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+          {unit}
+        </span>
+      </div>
+    </label>
+  );
+}
+
+function PlusMinusToggle({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-apex-navy">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-apex-navy">{label}</span>
+        <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5">
+          {(['(+)', '(-)'] as const).map((opt) => {
+            const active = value === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onChange(active ? '' : opt)}
+                className={`rounded-full px-3 py-1 text-[10px] font-bold transition ${
+                  active
+                    ? opt === '(+)'
+                      ? 'bg-apex-navy text-white'
+                      : 'bg-apex-teal text-white'
+                    : 'text-slate-500 hover:text-apex-navy'
+                }`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ClinicalSectionEditor({ section, value, onChange }: Props) {
+  const v = { ...empty[section], ...value };
+  const set = (key: string, val: any) => onChange({ ...v, [key]: val });
+
+  // ROM cascading builder state
+  const [romRegion, setRomRegion] = useState<BodyRegion>('UE');
+  const romJoints = Object.keys(ROM_CATALOG[romRegion]);
+  const [romJoint, setRomJoint] = useState<string>(romJoints[0]);
+  const romMovements = ROM_CATALOG[romRegion][romJoint] ?? ROM_CATALOG[romRegion][romJoints[0]] ?? [];
+  const [romMovement, setRomMovement] = useState<string>(romMovements[0]?.movement ?? '');
+  const [romSide, setRomSide] = useState<string>('Right');
+  const [romArom, setRomArom] = useState<string>('');
+  const [romProm, setRomProm] = useState<string>('');
+  const [romNormal, setRomNormal] = useState<string>(
+    romMovements[0] ? `${romMovements[0].normal}°` : ''
+  );
+  const [romEndFeel, setRomEndFeel] = useState<string>('');
+  const [romEndFeelSpec, setRomEndFeelSpec] = useState<string>('');
+
+  // MMT cascading builder state
+  const [mmtRegion, setMmtRegion] = useState<BodyRegion>('UE');
+  const mmtJoints = Object.keys(MMT_CATALOG[mmtRegion]);
+  const [mmtJoint, setMmtJoint] = useState<string>(mmtJoints[0]);
+  const mmtMuscles = MMT_CATALOG[mmtRegion][mmtJoint] ?? MMT_CATALOG[mmtRegion][mmtJoints[0]] ?? [];
+  const [mmtMuscle, setMmtMuscle] = useState<string>(mmtMuscles[0]?.muscleGroup ?? '');
+  const [mmtSide, setMmtSide] = useState<string>('Right');
+  const [mmtGrade, setMmtGrade] = useState<string>('5/5');
+
+  useEffect(() => {
+    const joints = Object.keys(ROM_CATALOG[romRegion]);
+    const nextJoint = joints[0];
+    setRomJoint(nextJoint);
+    const firstMove = ROM_CATALOG[romRegion][nextJoint]?.[0];
+    setRomMovement(firstMove?.movement ?? '');
+    setRomNormal(firstMove ? `${firstMove.normal}°` : '');
+  }, [romRegion]);
+
+  useEffect(() => {
+    const firstMove = ROM_CATALOG[romRegion]?.[romJoint]?.[0];
+    if (firstMove) {
+      setRomMovement(firstMove.movement);
+      setRomNormal(`${firstMove.normal}°`);
+    }
+  }, [romJoint, romRegion]);
+
+  useEffect(() => {
+    const spec = ROM_CATALOG[romRegion]?.[romJoint]?.find((m) => m.movement === romMovement);
+    if (spec) setRomNormal(`${spec.normal}°`);
+  }, [romMovement, romJoint, romRegion]);
+
+  useEffect(() => {
+    const joints = Object.keys(MMT_CATALOG[mmtRegion]);
+    const nextJoint = joints[0];
+    setMmtJoint(nextJoint);
+    setMmtMuscle(MMT_CATALOG[mmtRegion][nextJoint]?.[0]?.muscleGroup ?? '');
+  }, [mmtRegion]);
+
+  useEffect(() => {
+    const firstMuscle = MMT_CATALOG[mmtRegion]?.[mmtJoint]?.[0];
+    if (firstMuscle) setMmtMuscle(firstMuscle.muscleGroup);
+  }, [mmtJoint, mmtRegion]);
+
+  const group = (title: string, children: any, sub?: string) => (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 text-apex-navy sm:p-5">
+      <div className="mb-4">
+        <h4 className="text-xs font-bold text-apex-navy">{title}</h4>
+        {sub && <p className="mt-1 text-[9px] leading-4 text-slate-500">{sub}</p>}
+      </div>
+      {children}
+    </section>
+  );
+
+  const field = (
+    key: string,
+    label: string,
+    opts: { type?: string; placeholder?: string; rows?: number; options?: string[]; min?: number; max?: number; required?: boolean } = {}
+  ) => (
+    <label className="block" key={key}>
+      <span className="apex-label">
+        {label}
+        {opts.required ? ' *' : ''}
+      </span>
+      {opts.options ? (
+        <select className="apex-input" value={v[key] ?? ''} onChange={(e) => set(key, e.target.value)}>
+          <option value="">Select…</option>
+          {opts.options.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      ) : opts.rows ? (
+        <textarea
+          rows={opts.rows}
+          className="apex-input resize-y"
+          value={v[key] ?? ''}
+          placeholder={opts.placeholder ?? `Enter ${label.toLowerCase()}…`}
+          onChange={(e) => set(key, e.target.value)}
+        />
+      ) : (
+        <input
+          className="apex-input"
+          type={opts.type ?? 'text'}
+          min={opts.min}
+          max={opts.max}
+          value={v[key] ?? ''}
+          placeholder={opts.placeholder ?? ''}
+          onChange={(e) => set(key, opts.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)}
+        />
+      )}
+    </label>
+  );
+
+  const objectFields = (root: string, items: [string, string, any?][], columns = 2) => {
+    const obj = v[root] ?? {};
+    const update = (k: string, val: any) => {
+      const next = { ...obj, [k]: val };
+      if (root === 'systemsReview' && (k === 'heightCm' || k === 'weightKg')) {
+        const h = Number(next.heightCm) || 0,
+          w = Number(next.weightKg) || 0;
+        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(1)) : '';
+      }
+      set(root, next);
+    };
+    return (
+      <div className={`grid gap-3 ${columns === 3 ? 'sm:grid-cols-3' : columns === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+        {items.map(([k, label, o]) => (
+          <label key={k} className="block">
+            <span className="apex-label">{label}</span>
+            {o?.options ? (
+              <select className="apex-input" value={obj[k] ?? ''} onChange={(e) => update(k, e.target.value)}>
+                <option value="">Select…</option>
+                {o.options.map((x: string) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            ) : o?.rows ? (
+              <textarea rows={o.rows} className="apex-input" value={obj[k] ?? ''} onChange={(e) => update(k, e.target.value)} />
+            ) : (
+              <input
+                className="apex-input"
+                type={o?.type ?? 'text'}
+                min={o?.min}
+                max={o?.max}
+                value={obj[k] ?? ''}
+                onChange={(e) =>
+                  update(k, o?.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)
+                }
+              />
+            )}
+          </label>
+        ))}
+      </div>
+    );
+  };
+
+  const table = (key: string, title: string, cols: Col[], sub?: string, seed?: any[]) => {
+    let rows: any[] = v[key] ?? [];
+    if (!rows.length && seed) rows = seed;
+    const update = (i: number, k: string, val: any) => {
+      const next = [...rows];
+      next[i] = { ...next[i], [k]: val };
+      set(key, next);
+    };
+    return (
+      <div className="overflow-hidden rounded-xl border border-slate-200 text-apex-navy">
+        <div className="flex items-center justify-between bg-slate-50 px-3 py-2.5">
+          <div>
+            <span className="text-[10px] font-bold text-apex-navy">{title}</span>
+            {sub && <p className="text-[8px] text-slate-500">{sub}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={() => set(key, [...rows, Object.fromEntries(cols.map((c) => [c.key, '']))])}
+            className="apex-btn-ghost px-3 py-1.5 text-[9px]"
+          >
+            <Icon name="plus" size={12} />
+            Add row
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[550px] border-collapse text-left">
+            <thead>
+              <tr>
+                {cols.map((c) => (
+                  <th key={c.key} className="border-b border-slate-100 px-2.5 py-2 text-[8px] font-bold uppercase tracking-wide text-slate-500">
+                    {c.label}
+                  </th>
+                ))}
+                <th className="w-8 border-b border-slate-100" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={row.id ?? i} className="border-b border-slate-50 last:border-0">
+                  {cols.map((c) => (
+                    <td key={c.key} className="p-1.5">
+                      {c.type === 'select' ? (
+                        <select
+                          aria-label={c.label}
+                          className="apex-input min-w-24 px-2 py-1.5 text-[10px]"
+                          value={row[c.key] ?? ''}
+                          onChange={(e) => update(i, c.key, e.target.value)}
+                        >
+                          <option value="">—</option>
+                          {c.options?.map((o) => (
+                            <option key={o}>{o}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          aria-label={c.label}
+                          type={c.type ?? 'text'}
+                          min={c.type === 'number' ? 0 : undefined}
+                          className="apex-input min-w-20 px-2 py-1.5 text-[10px]"
+                          placeholder={c.placeholder}
+                          value={row[c.key] ?? ''}
+                          onChange={(e) =>
+                            update(i, c.key, c.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)
+                          }
+                        />
+                      )}
+                    </td>
+                  ))}
+                  <td className="px-1">
+                    <button
+                      type="button"
+                      aria-label="Remove row"
+                      onClick={() => set(key, rows.filter((_, j) => i !== j))}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  if (section === 'SUBJECTIVE')
+    return (
+      <div className="space-y-4">
+        {group(
+          'S.1 · Chief Complaint',
+          <div className="grid gap-3 sm:grid-cols-2">
+            {objectFields('chiefComplaint', [
+              ['text', 'Chief complaint', { rows: 2 }],
+              ['verbatim', 'Patient’s statement (verbatim)', { rows: 2 }],
+              ['notes', 'Notes', { rows: 2 }],
+            ])}
+          </div>
+        )}
+        {group(
+          'S.2 · History of Present Illness',
+          <div className="grid gap-3 sm:grid-cols-3">
+            {field('onset', 'Onset', { options: [...ONSET_OPTIONS] })}
+            {field('mechanism', 'Mechanism of injury', { options: [...MECHANISM_OPTIONS] })}
+            {field('location', 'Location')}
+            {field('duration', 'Duration')}
+            {field('frequency', 'Frequency', { options: [...FREQUENCY_OPTIONS] })}
+            {field('character', 'Character', { options: [...CHARACTER_OPTIONS] })}
+            {field('nprs', 'Pain scale · NPRS (0–10)', { type: 'number', min: 0, max: 10 })}
+            {field('irritability', 'Irritability', { options: [...IRRITABILITY_OPTIONS] })}
+            {field('aggravating', 'Aggravating factors', { rows: 2 })}
+            {field('relieving', 'Relieving factors', { rows: 2 })}
+            {field('chronological', 'Chronological history', { rows: 2 })}
+            {field('previousConsultations', 'Previous consultations', { rows: 2 })}
+            {field('previousTreatments', 'Previous treatments', { rows: 2 })}
+            {field('additional', 'Additional history', { rows: 2 })}
+          </div>
+        )}
+        {group(
+          'S.3–S.8 · Function, Goals & History',
+          <div className="grid gap-3 sm:grid-cols-2">
+            {field('patientGoals', 'Patient’s goal(s)', { rows: 2 })}
+            {field('priorLevelFunction', 'Prior level of function', { rows: 3 })}
+            {field('currentLevelFunction', 'Current level of function', { rows: 3 })}
+            {field('socialHistory', 'Social history', { rows: 2 })}
+            {field('employmentStatus', 'Employment status')}
+            {field('generalHealthStatus', 'General health status', { rows: 2 })}
+          </div>
+        )}
+        {group(
+          'S.9 · Family Health History',
+          <>
+            {table(
+              'familyHealthHx',
+              'Condition × family history',
+              [
+                { key: 'condition', label: 'Condition' },
+                { key: 'patient', label: 'Patient', type: 'select', options: ['+', '−'] },
+                { key: 'paternal', label: 'Paternal', type: 'select', options: ['+', '−'] },
+                { key: 'maternal', label: 'Maternal', type: 'select', options: ['+', '−'] },
+              ],
+              'Select + (present) or − (not reported).',
+              SEED_FAMILY_CONDITIONS.map((condition) => ({ condition, patient: '−', paternal: '−', maternal: '−' }))
+            )}
+            <div className="mt-3">{field('familyHxSignificance', 'Significance', { rows: 2 })}</div>
+          </>
+        )}
+        {group(
+          'S.10 · Living Environment',
+          objectFields('livingEnvironment', [
+            ['residenceType', 'Residence type'],
+            ['layout', 'Layout'],
+            ['stairs', 'Stairs'],
+            ['accessibility', 'Accessibility'],
+            ['barriers', 'Environmental barriers'],
+            ['notes', 'Notes', { rows: 2 }],
+          ])
+        )}
+        {group(
+          'S.11 · Social / Health Habits',
+          objectFields('socialHealthHabits', [
+            ['smoking', 'Smoking'],
+            ['alcohol', 'Alcohol'],
+            ['diet', 'Diet'],
+            ['physicalActivity', 'Physical activity'],
+            ['notes', 'Notes', { rows: 2 }],
+          ])
+        )}
+        {group(
+          'S.12 · Medications',
+          table('medications', 'Medication list', [
+            { key: 'medication', label: 'Medication' },
+            { key: 'dosage', label: 'Dosage' },
+            { key: 'frequency', label: 'Frequency' },
+            { key: 'indication', label: 'Indication' },
+          ])
+        )}
+        {group(
+          'S.13 · Past Medical / Surgical History',
+          table('pastMedicalSurgicalHistory', 'History', [
+            { key: 'procedureDiagnosis', label: 'Procedure / diagnosis' },
+            { key: 'date', label: 'Date' },
+            { key: 'remarksStatus', label: 'Remarks / status' },
+          ])
+        )}
+        {group(
+          'S.14 · Other Ancillary Procedures',
+          table('otherAncillaryProcedures', 'Ancillary procedures', [
+            { key: 'date', label: 'Date' },
+            { key: 'testProcedure', label: 'Test / procedure' },
+            { key: 'findings', label: 'Findings' },
+          ])
+        )}
+      </div>
+    );
+
+  if (section === 'OBJECTIVE') {
+    const systems = v.systemsReview ?? {};
+    const updateSystem = (k: string, val: any) => {
+      const next = { ...systems, [k]: val };
+      if (k === 'heightCm' || k === 'weightKg') {
+        const h = Number(next.heightCm) || 0,
+          w = Number(next.weightKg) || 0;
+        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(1)) : '';
+      }
+      set('systemsReview', next);
+    };
+    const height = Number(systems.heightCm) || 0,
+      weight = Number(systems.weightKg) || 0;
+    const bmi = height && weight ? (weight / (height / 100) ** 2).toFixed(1) : '';
+
+    // Normalize vitals array in exact order with RR at the bottom
+    const existingVitals: any[] = Array.isArray(v.vitals) ? v.vitals : [];
+    const getVital = (param: string) => existingVitals.find((x) => x.parameter === param) ?? { parameter: param };
+    const updateVital = (param: string, fieldKey: string, val: any) => {
+      const byParam = new Map(existingVitals.map((x) => [x.parameter, x]));
+      const cur = { ...(byParam.get(param) ?? { parameter: param }), [fieldKey]: val };
+      byParam.set(param, cur);
+      const ordered = VITAL_ORDER.map((p) => byParam.get(p) ?? { parameter: p });
+      set('vitals', ordered);
+    };
+
+    const obs = v.observation ?? {};
+    const updateObs = (k: string, val: any) => set('observation', { ...obs, [k]: val });
+
+    const palp = v.palpation ?? {};
+    const updatePalp = (k: string, val: any) => set('palpation', { ...palp, [k]: val });
+
+    // ROM summary rows
+    const romRows: any[] = Array.isArray(v.rom) ? v.rom : [];
+    const romMovementSpec = ROM_CATALOG[romRegion]?.[romJoint]?.find((m) => m.movement === romMovement);
+    const romNeedsSide = romMovementSpec?.hasSide !== false;
+    const romAromDiff = calcRomDiff(romNormal, romArom);
+    const romPromDiff = calcRomDiff(romNormal, romProm);
+
+    const addRomEntry = () => {
+      const endFeelVal = isOtherOption(romEndFeel) && romEndFeelSpec.trim() ? `Other: ${romEndFeelSpec.trim()}` : romEndFeel;
+      const entry = {
+        id: crypto.randomUUID(),
+        region: romRegion,
+        jointArea: romJoint,
+        motion: `${romNeedsSide ? `${romSide} ` : ''}${romJoint} ${romMovement}`,
+        movement: romMovement,
+        side: romNeedsSide ? romSide : 'N/A',
+        arom: romArom,
+        prom: romProm,
+        normal: romNormal,
+        aromDiff: romAromDiff,
+        promDiff: romPromDiff,
+        endFeel: endFeelVal,
+      };
+      set('rom', [...romRows, entry]);
+      setRomArom('');
+      setRomProm('');
+      setRomEndFeel('');
+      setRomEndFeelSpec('');
+    };
+
+    const updateRomRow = (idx: number, key: string, val: string) => {
+      const next = [...romRows];
+      const row = { ...next[idx] };
+      if (key === 'arom') {
+        row.arom = formatDegreeInput(val, String(row.arom ?? ''));
+        row.aromDiff = calcRomDiff(row.normal, row.arom);
+      } else if (key === 'prom') {
+        row.prom = formatDegreeInput(val, String(row.prom ?? ''));
+        row.promDiff = calcRomDiff(row.normal, row.prom);
+      } else {
+        row[key] = val;
+      }
+      next[idx] = row;
+      set('rom', next);
+    };
+
+    // MMT summary rows
+    const mmtRows: any[] = Array.isArray(v.mmt) ? v.mmt : [];
+    const selectedMuscleSpec = MMT_CATALOG[mmtRegion]?.[mmtJoint]?.find((m) => m.muscleGroup === mmtMuscle);
+    const mmtRequiresSide = selectedMuscleSpec?.requiresSide ?? true;
+
+    const addMmtEntry = () => {
+      const sidePrefix = mmtRequiresSide ? `${mmtSide === 'Right' ? 'R' : 'L'} ` : '';
+      const entry = {
+        id: crypto.randomUUID(),
+        region: mmtRegion,
+        jointArea: mmtJoint,
+        muscleGroup: mmtMuscle,
+        side: mmtRequiresSide ? mmtSide : 'Midline',
+        grade: mmtGrade,
+        motionMuscleGroup: `${sidePrefix}${mmtMuscle} – ${mmtGrade}`,
+      };
+      set('mmt', [...mmtRows, entry]);
+    };
+
+    const bp = getVital('BP');
+    const pr = getVital('PR');
+    const hr = getVital('HR');
+    const temp = getVital('Temperature');
+    const spo2 = getVital('SpO₂');
+    const rr = getVital('RR');
+
+    const renderSystemSubfield = (
+      title: string,
+      statusKey: string,
+      remarksKey: string
+    ) => (
+      <div key={statusKey} className="rounded-xl border border-slate-200 bg-white p-3 text-apex-navy">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-apex-navy">{title}</span>
+          <select
+            aria-label={`${title} status`}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-apex-navy outline-none focus:border-apex-teal"
+            value={systems[statusKey] ?? ''}
+            onChange={(e) => updateSystem(statusKey, e.target.value)}
+          >
+            <option value="">Status…</option>
+            {SYSTEM_STATUS_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+        <input
+          className="apex-input"
+          placeholder={`Remarks for ${title.toLowerCase()}…`}
+          value={systems[remarksKey] ?? ''}
+          onChange={(e) => updateSystem(remarksKey, e.target.value)}
+        />
+      </div>
+    );
+
+    return (
+      <div className="space-y-4">
+        {group(
+          'O.1 · Systems Review',
+          <div className="space-y-4">
+            {/* Cardiovascular / Pulmonary & Vital Signs */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-apex-navy">Cardiovascular / Pulmonary</div>
+                <select
+                  aria-label="Cardiovascular status"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-apex-navy"
+                  value={systems.cardiovascularStatus ?? ''}
+                  onChange={(e) => updateSystem('cardiovascularStatus', e.target.value)}
+                >
+                  <option value="">Status…</option>
+                  {SYSTEM_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="mb-4">
+                <label className="block">
+                  <span className="apex-label">Edema</span>
+                  <input
+                    className="apex-input"
+                    value={systems.edema ?? ''}
+                    onChange={(e) => updateSystem('edema', e.target.value)}
+                    placeholder="Enter edema findings…"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-3">
+                <div className="text-[11px] font-bold text-apex-navy">Vital Signs</div>
+
+                {/* A. Blood Pressure (BP) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Blood Pressure (BP)</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <label className="block">
+                      <span className="apex-label">Value (mmHg)</span>
+                      <input
+                        className="apex-input"
+                        placeholder="e.g. 120/80"
+                        value={bp.value ?? ''}
+                        onChange={(e) => updateVital('BP', 'value', e.target.value)}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="apex-label">Site</span>
+                      <select className="apex-input" value={bp.site ?? ''} onChange={(e) => updateVital('BP', 'site', e.target.value)}>
+                        <option value="">Select…</option>
+                        {BP_SITE_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <SelectWithSpecify
+                      label="Method"
+                      value={bp.method ?? ''}
+                      specifyValue={bp.methodSpecify}
+                      options={BP_METHOD_OPTIONS}
+                      onChange={(val) => updateVital('BP', 'method', val)}
+                      onSpecifyChange={(val) => updateVital('BP', 'methodSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Position"
+                      value={bp.position ?? ''}
+                      specifyValue={bp.positionSpecify}
+                      options={BP_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('BP', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('BP', 'positionSpecify', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Remarks</span>
+                      <input
+                        className="apex-input"
+                        placeholder="Remarks…"
+                        value={bp.remarks ?? ''}
+                        onChange={(e) => updateVital('BP', 'remarks', e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* B. Pulse Rate (PR) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Pulse Rate (PR)</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <UnitNumberInput
+                      label="Value"
+                      unit="bpm"
+                      value={pr.value ?? ''}
+                      onChange={(val) => updateVital('PR', 'value', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Site</span>
+                      <select className="apex-input" value={pr.site ?? ''} onChange={(e) => updateVital('PR', 'site', e.target.value)}>
+                        <option value="">Select…</option>
+                        {PR_SITE_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="apex-label">Method</span>
+                      <select className="apex-input" value={pr.method ?? ''} onChange={(e) => updateVital('PR', 'method', e.target.value)}>
+                        <option value="">Select…</option>
+                        {PR_METHOD_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <SelectWithSpecify
+                      label="Position"
+                      value={pr.position ?? ''}
+                      specifyValue={pr.positionSpecify}
+                      options={PR_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('PR', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('PR', 'positionSpecify', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Remarks</span>
+                      <select className="apex-input" value={pr.remarks ?? ''} onChange={(e) => updateVital('PR', 'remarks', e.target.value)}>
+                        <option value="">Select…</option>
+                        {PR_REMARKS_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                {/* D. Heart Rate (HR) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Heart Rate (HR)</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                    <UnitNumberInput
+                      label="Value"
+                      unit="bpm"
+                      value={hr.value ?? ''}
+                      onChange={(val) => updateVital('HR', 'value', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Side</span>
+                      <select className="apex-input" value={hr.side ?? ''} onChange={(e) => updateVital('HR', 'side', e.target.value)}>
+                        <option value="">Select…</option>
+                        {SIDE_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="apex-label">Site</span>
+                      <input
+                        className="apex-input"
+                        placeholder="Enter site…"
+                        value={hr.site ?? ''}
+                        onChange={(e) => updateVital('HR', 'site', e.target.value)}
+                      />
+                    </label>
+                    <SelectWithSpecify
+                      label="Method"
+                      value={hr.method ?? ''}
+                      specifyValue={hr.methodSpecify}
+                      options={HR_METHOD_OPTIONS}
+                      onChange={(val) => updateVital('HR', 'method', val)}
+                      onSpecifyChange={(val) => updateVital('HR', 'methodSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Position"
+                      value={hr.position ?? ''}
+                      specifyValue={hr.positionSpecify}
+                      options={HR_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('HR', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('HR', 'positionSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Remarks"
+                      value={hr.remarks ?? ''}
+                      specifyValue={hr.remarksSpecify}
+                      options={HR_REMARKS_OPTIONS}
+                      onChange={(val) => updateVital('HR', 'remarks', val)}
+                      onSpecifyChange={(val) => updateVital('HR', 'remarksSpecify', val)}
+                    />
+                  </div>
+                </div>
+
+                {/* E. Temperature */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Temperature</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <UnitNumberInput
+                      label="Value"
+                      unit="°C"
+                      value={temp.value ?? ''}
+                      onChange={(val) => updateVital('Temperature', 'value', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Side</span>
+                      <select className="apex-input" value={temp.side ?? ''} onChange={(e) => updateVital('Temperature', 'side', e.target.value)}>
+                        <option value="">Select…</option>
+                        {TEMP_SIDE_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <SelectWithSpecify
+                      label="Site"
+                      value={temp.site ?? ''}
+                      specifyValue={temp.siteSpecify}
+                      options={TEMP_SITE_OPTIONS}
+                      onChange={(val) => updateVital('Temperature', 'site', val)}
+                      onSpecifyChange={(val) => updateVital('Temperature', 'siteSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Method"
+                      value={temp.method ?? ''}
+                      specifyValue={temp.methodSpecify}
+                      options={TEMP_METHOD_OPTIONS}
+                      onChange={(val) => updateVital('Temperature', 'method', val)}
+                      onSpecifyChange={(val) => updateVital('Temperature', 'methodSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Position"
+                      value={temp.position ?? ''}
+                      specifyValue={temp.positionSpecify}
+                      options={TEMP_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('Temperature', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('Temperature', 'positionSpecify', val)}
+                    />
+                  </div>
+                </div>
+
+                {/* F. Oxygen Saturation (SpO₂) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Oxygen Saturation (SpO₂)</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                    <UnitNumberInput
+                      label="Value"
+                      unit="%"
+                      value={spo2.value ?? ''}
+                      onChange={(val) => updateVital('SpO₂', 'value', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Site"
+                      value={spo2.site ?? ''}
+                      specifyValue={spo2.siteSpecify}
+                      options={SPO2_SITE_OPTIONS}
+                      onChange={(val) => updateVital('SpO₂', 'site', val)}
+                      onSpecifyChange={(val) => updateVital('SpO₂', 'siteSpecify', val)}
+                    />
+                    <label className="block">
+                      <span className="apex-label">Side</span>
+                      <select className="apex-input" value={spo2.side ?? ''} onChange={(e) => updateVital('SpO₂', 'side', e.target.value)}>
+                        <option value="">Select…</option>
+                        {SIDE_OPTIONS.map((o) => (
+                          <option key={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <SelectWithSpecify
+                      label="Method"
+                      value={spo2.method ?? ''}
+                      specifyValue={spo2.methodSpecify}
+                      options={SPO2_METHOD_OPTIONS}
+                      onChange={(val) => updateVital('SpO₂', 'method', val)}
+                      onSpecifyChange={(val) => updateVital('SpO₂', 'methodSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Position"
+                      value={spo2.position ?? ''}
+                      specifyValue={spo2.positionSpecify}
+                      options={SPO2_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('SpO₂', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('SpO₂', 'positionSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Remarks"
+                      value={spo2.remarks ?? ''}
+                      specifyValue={spo2.remarksSpecify}
+                      options={SPO2_REMARKS_OPTIONS}
+                      onChange={(val) => updateVital('SpO₂', 'remarks', val)}
+                      onSpecifyChange={(val) => updateVital('SpO₂', 'remarksSpecify', val)}
+                    />
+                  </div>
+                </div>
+
+                {/* C. Respiratory Rate (RR) — moved to bottom of Vital Signs */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 text-[11px] font-bold text-apex-navy">Respiratory Rate (RR)</div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <SelectWithSpecify
+                      label="Breathing Pattern"
+                      value={rr.breathingPattern ?? ''}
+                      specifyValue={rr.breathingPatternSpecify}
+                      options={RR_BREATHING_PATTERN_OPTIONS}
+                      onChange={(val) => updateVital('RR', 'breathingPattern', val)}
+                      onSpecifyChange={(val) => updateVital('RR', 'breathingPatternSpecify', val)}
+                    />
+                    <UnitNumberInput
+                      label="Value"
+                      unit="cpm"
+                      value={rr.value ?? ''}
+                      onChange={(val) => updateVital('RR', 'value', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Method"
+                      value={rr.method ?? ''}
+                      specifyValue={rr.methodSpecify}
+                      options={RR_METHOD_OPTIONS}
+                      onChange={(val) => updateVital('RR', 'method', val)}
+                      onSpecifyChange={(val) => updateVital('RR', 'methodSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Position"
+                      value={rr.position ?? ''}
+                      specifyValue={rr.positionSpecify}
+                      options={RR_POSITION_OPTIONS}
+                      onChange={(val) => updateVital('RR', 'position', val)}
+                      onSpecifyChange={(val) => updateVital('RR', 'positionSpecify', val)}
+                    />
+                    <SelectWithSpecify
+                      label="Remarks"
+                      value={rr.remarks ?? ''}
+                      specifyValue={rr.remarksSpecify}
+                      options={RR_REMARKS_OPTIONS}
+                      onChange={(val) => updateVital('RR', 'remarks', val)}
+                      onSpecifyChange={(val) => updateVital('RR', 'remarksSpecify', val)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Integumentary — explicit high-contrast panel */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
+                <span className="text-xs font-bold tracking-wide text-white">Integumentary</span>
+                <select
+                  aria-label="Integumentary status"
+                  className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
+                  value={systems.integumentaryStatus ?? ''}
+                  onChange={(e) => updateSystem('integumentaryStatus', e.target.value)}
+                >
+                  <option value="">Status…</option>
+                  {SYSTEM_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {renderSystemSubfield('Integrity', 'skinIntegrityStatus', 'skinIntegrity')}
+                {renderSystemSubfield('Texture', 'skinTextureStatus', 'skinTexture')}
+                {renderSystemSubfield('Color', 'skinColorStatus', 'skinColor')}
+                {renderSystemSubfield('Elasticity', 'skinElasticityStatus', 'skinElasticity')}
+              </div>
+              <label className="mt-3 block">
+                <span className="apex-label">Integumentary Remarks</span>
+                <textarea
+                  rows={2}
+                  className="apex-input"
+                  value={systems.integumentaryRemarks ?? ''}
+                  onChange={(e) => updateSystem('integumentaryRemarks', e.target.value)}
+                />
+              </label>
+            </div>
+
+            {/* Musculoskeletal — explicit high-contrast panel */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
+                <span className="text-xs font-bold tracking-wide text-white">Musculoskeletal</span>
+                <select
+                  aria-label="Musculoskeletal status"
+                  className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
+                  value={systems.musculoskeletalStatus ?? ''}
+                  onChange={(e) => updateSystem('musculoskeletalStatus', e.target.value)}
+                >
+                  <option value="">Status…</option>
+                  {SYSTEM_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {renderSystemSubfield('Gross Symmetry', 'grossSymmetryStatus', 'grossSymmetry')}
+                {renderSystemSubfield('Gross ROM', 'grossRomStatus', 'grossRom')}
+                {renderSystemSubfield('Gross Muscle Strength', 'grossStrengthStatus', 'grossStrength')}
+              </div>
+              <label className="mt-3 block">
+                <span className="apex-label">Musculoskeletal Remarks</span>
+                <textarea
+                  rows={2}
+                  className="apex-input"
+                  value={systems.musculoskeletalRemarks ?? ''}
+                  onChange={(e) => updateSystem('musculoskeletalRemarks', e.target.value)}
+                />
+              </label>
+            </div>
+
+            {/* Height (Ht) & Weight (Wt) directly after Musculoskeletal */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 text-apex-navy">
+              <div className="mb-3 text-xs font-bold text-apex-navy">Anthropometric Baseline (Height &amp; Weight)</div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <UnitNumberInput
+                  label="Height (Ht)"
+                  unit="cm"
+                  value={systems.heightCm ?? ''}
+                  onChange={(val) => updateSystem('heightCm', val === '' ? '' : Number(val))}
+                />
+                <UnitNumberInput
+                  label="Weight (Wt)"
+                  unit="kg"
+                  value={systems.weightKg ?? ''}
+                  onChange={(val) => updateSystem('weightKg', val === '' ? '' : Number(val))}
+                />
+                <div className="flex flex-col justify-end">
+                  <div className="rounded-xl bg-teal-50 px-3 py-2.5 text-[11px] font-bold text-teal-900">
+                    Calculated BMI: {bmi || 'Enter Ht & Wt'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Neuromuscular immediately after Height & Weight */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
+                <span className="text-xs font-bold tracking-wide text-white">Neuromuscular</span>
+                <select
+                  aria-label="Neuromuscular status"
+                  className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
+                  value={systems.neuromuscularStatus ?? ''}
+                  onChange={(e) => updateSystem('neuromuscularStatus', e.target.value)}
+                >
+                  <option value="">Status…</option>
+                  {SYSTEM_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+              {objectFields(
+                'systemsReview',
+                [
+                  ['gait', 'Gait'],
+                  ['locomotion', 'Locomotion'],
+                  ['balance', 'Balance'],
+                  ['motorFunction', 'Motor function'],
+                  ['motorControl', 'Motor control'],
+                  ['motorLearning', 'Motor learning'],
+                  ['neuromuscularRemarks', 'Remarks', { rows: 2 }],
+                ],
+                2
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {objectFields('systemsReview', [
+                ['communication', 'Communication'],
+                ['affect', 'Affect'],
+                ['cognition', 'Cognition'],
+                ['learningBarriers', 'Learning barriers'],
+                ['learningStyle', 'Learning style'],
+                ['educationNeeds', 'Education needs'],
+              ])}
+            </div>
+          </div>
+        )}
+
+        {/* O.2.1 · Observational Inspection with (+) / (-) toggles */}
+        {group(
+          'O.2.1 · Observational Inspection (OI)',
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {objectFields('observation', [
+                ['ambulatoryStatus', 'Ambulatory status'],
+                ['bodyType', 'Body type'],
+              ])}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <PlusMinusToggle
+                label="Postural / Gait Deviations"
+                value={obs.posturalGaitDeviations ?? ''}
+                onChange={(val) => updateObs('posturalGaitDeviations', val)}
+              />
+              <PlusMinusToggle
+                label="Swelling"
+                value={obs.swelling ?? ''}
+                onChange={(val) => updateObs('swelling', val)}
+              />
+              <PlusMinusToggle
+                label="Scars / Wounds"
+                value={obs.scarsWounds ?? ''}
+                onChange={(val) => updateObs('scarsWounds', val)}
+              />
+              <PlusMinusToggle
+                label="Muscle Atrophy"
+                value={obs.atrophy ?? ''}
+                onChange={(val) => updateObs('atrophy', val)}
+              />
+              <PlusMinusToggle
+                label="Assistive Devices"
+                value={obs.assistiveDevices ?? ''}
+                onChange={(val) => updateObs('assistiveDevices', val)}
+              />
+              <PlusMinusToggle
+                label="Orthoses"
+                value={obs.orthoses ?? ''}
+                onChange={(val) => updateObs('orthoses', val)}
+              />
+            </div>
+            <label className="block">
+              <span className="apex-label">Observational Inspection Notes</span>
+              <textarea
+                rows={2}
+                className="apex-input"
+                placeholder="Describe any (+) findings or additional observations…"
+                value={obs.notes ?? ''}
+                onChange={(e) => updateObs('notes', e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* O.2.2 · Palpation */}
+        {group(
+          'O.2.2 · Palpation',
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectWithSpecify
+                label="Temperature"
+                value={palp.temperature ?? ''}
+                specifyValue={palp.temperatureSpecify}
+                options={PALPATION_TEMPERATURE_OPTIONS}
+                onChange={(val) => updatePalp('temperature', val)}
+                onSpecifyChange={(val) => updatePalp('temperatureSpecify', val)}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <PlusMinusToggle label="Muscle Spasm" value={palp.spasm ?? ''} onChange={(val) => updatePalp('spasm', val)} />
+              <PlusMinusToggle label="Tenderness" value={palp.tenderness ?? ''} onChange={(val) => updatePalp('tenderness', val)} />
+              <PlusMinusToggle label="Edema" value={palp.edema ?? ''} onChange={(val) => updatePalp('edema', val)} />
+            </div>
+            <label className="block">
+              <span className="apex-label">Palpation Notes</span>
+              <textarea
+                rows={2}
+                className="apex-input"
+                placeholder="Enter palpation findings and anatomical landmarks…"
+                value={palp.notes ?? ''}
+                onChange={(e) => updatePalp('notes', e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* O.2.3 · Range of Motion (ROM) with cascading selectors, ° formatter & auto-calc */}
+        {group(
+          'O.2.3 · Range of Motion (ROM)',
+          <>
+            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div className="mb-3 text-[11px] font-bold text-apex-navy">Configure ROM Entry</div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="block">
+                  <span className="apex-label">Body Region</span>
+                  <select className="apex-input" value={romRegion} onChange={(e) => setRomRegion(e.target.value as BodyRegion)}>
+                    {BODY_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="apex-label">Joint / Area</span>
+                  <select className="apex-input" value={romJoint} onChange={(e) => setRomJoint(e.target.value)}>
+                    {romJoints.map((j) => (
+                      <option key={j} value={j}>
+                        {j}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="apex-label">Movement</span>
+                  <select className="apex-input" value={romMovement} onChange={(e) => setRomMovement(e.target.value)}>
+                    {romMovements.map((m) => (
+                      <option key={m.movement} value={m.movement}>
+                        {m.movement}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {romNeedsSide && (
+                  <label className="block">
+                    <span className="apex-label">Side</span>
+                    <select className="apex-input" value={romSide} onChange={(e) => setRomSide(e.target.value)}>
+                      {SIDE_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <label className="block">
+                  <span className="apex-label">Normal (N°)</span>
+                  <input
+                    className="apex-input"
+                    value={romNormal}
+                    onChange={(e) => setRomNormal(formatDegreeInput(e.target.value, romNormal))}
+                  />
+                </label>
+                <label className="block">
+                  <span className="apex-label">AROM</span>
+                  <input
+                    className="apex-input"
+                    placeholder="e.g. 150°"
+                    value={romArom}
+                    onChange={(e) => setRomArom(formatDegreeInput(e.target.value, romArom))}
+                  />
+                </label>
+                <label className="block">
+                  <span className="apex-label">PROM</span>
+                  <input
+                    className="apex-input"
+                    placeholder="e.g. 165°"
+                    value={romProm}
+                    onChange={(e) => setRomProm(formatDegreeInput(e.target.value, romProm))}
+                  />
+                </label>
+                <label className="block">
+                  <span className="apex-label">AROM Diff (N°−AROM)</span>
+                  <input className="apex-input bg-slate-100 font-semibold" readOnly value={romAromDiff} placeholder="Auto" />
+                </label>
+                <label className="block">
+                  <span className="apex-label">PROM Diff (N°−PROM)</span>
+                  <input className="apex-input bg-slate-100 font-semibold" readOnly value={romPromDiff} placeholder="Auto" />
+                </label>
+                <SelectWithSpecify
+                  label="End-Feel"
+                  value={romEndFeel}
+                  specifyValue={romEndFeelSpec}
+                  options={ROM_END_FEEL_OPTIONS}
+                  onChange={setRomEndFeel}
+                  onSpecifyChange={setRomEndFeelSpec}
+                />
+              </div>
+
+              <div className="mt-3 flex justify-end">
+                <button type="button" onClick={addRomEntry} className="apex-btn-primary px-4 py-2 text-[10px]">
+                  <Icon name="plus" size={13} />
+                  Add ROM Entry
+                </button>
+              </div>
+            </div>
+
+            {romRows.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full min-w-[680px] border-collapse text-left">
+                  <thead>
+                    <tr className="bg-slate-50">
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Motion</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">Normal</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM Diff</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM Diff</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">End-Feel</th>
+                      <th className="w-8 border-b border-slate-100" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {romRows.map((row, idx) => (
+                      <tr key={row.id ?? idx} className="border-b border-slate-50 last:border-0">
+                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.motion}</td>
+                        <td className="p-1.5 text-[10px] font-semibold text-slate-600">{row.normal}</td>
+                        <td className="p-1.5">
+                          <input
+                            aria-label="AROM"
+                            className="apex-input w-20 px-2 py-1 text-[10px]"
+                            value={row.arom ?? ''}
+                            onChange={(e) => updateRomRow(idx, 'arom', e.target.value)}
+                          />
+                        </td>
+                        <td className="p-1.5">
+                          <input
+                            aria-label="PROM"
+                            className="apex-input w-20 px-2 py-1 text-[10px]"
+                            value={row.prom ?? ''}
+                            onChange={(e) => updateRomRow(idx, 'prom', e.target.value)}
+                          />
+                        </td>
+                        <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.aromDiff || '—'}</td>
+                        <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.promDiff || '—'}</td>
+                        <td className="p-1.5">
+                          <select
+                            aria-label="End-Feel"
+                            className="apex-input min-w-24 px-2 py-1 text-[10px]"
+                            value={ROM_END_FEEL_OPTIONS.includes(row.endFeel) ? row.endFeel : ''}
+                            onChange={(e) => updateRomRow(idx, 'endFeel', e.target.value)}
+                          >
+                            <option value="">{row.endFeel || '—'}</option>
+                            {ROM_END_FEEL_OPTIONS.map((o) => (
+                              <option key={o} value={o}>
+                                {o}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1">
+                          <button
+                            type="button"
+                            aria-label="Remove ROM entry"
+                            onClick={() => set('rom', romRows.filter((_, j) => idx !== j))}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+          </>,
+          'Select Body Region, Joint/Area, and Movement; enter AROM/PROM to compute N° − measured difference automatically.'
+        )}
+
+        {/* O.2.4 · Manual Muscle Testing (MMT) */}
+        {group(
+          'O.2.4 · Manual Muscle Testing (MMT)',
+          <>
+            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div className="mb-3 text-[11px] font-bold text-apex-navy">Configure Muscle Group Entry</div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <label className="block">
+                  <span className="apex-label">Body Region</span>
+                  <select className="apex-input" value={mmtRegion} onChange={(e) => setMmtRegion(e.target.value as BodyRegion)}>
+                    {BODY_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="apex-label">Joint / Area</span>
+                  <select className="apex-input" value={mmtJoint} onChange={(e) => setMmtJoint(e.target.value)}>
+                    {mmtJoints.map((j) => (
+                      <option key={j} value={j}>
+                        {j}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="apex-label">Muscle Group</span>
+                  <select className="apex-input" value={mmtMuscle} onChange={(e) => setMmtMuscle(e.target.value)}>
+                    {mmtMuscles.map((m) => (
+                      <option key={m.muscleGroup} value={m.muscleGroup}>
+                        {m.muscleGroup}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {mmtRequiresSide && (
+                  <label className="block">
+                    <span className="apex-label">Side</span>
+                    <select className="apex-input" value={mmtSide} onChange={(e) => setMmtSide(e.target.value)}>
+                      {SIDE_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className="block">
+                  <span className="apex-label">MMT Grade</span>
+                  <select className="apex-input" value={mmtGrade} onChange={(e) => setMmtGrade(e.target.value)}>
+                    {MMT_GRADE_OPTIONS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="mt-3 flex justify-end">
+                <button type="button" onClick={addMmtEntry} className="apex-btn-primary px-4 py-2 text-[10px]">
+                  <Icon name="plus" size={13} />
+                  Add Muscle Group
+                </button>
+              </div>
+            </div>
+
+            {mmtRows.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full min-w-[500px] border-collapse text-left">
+                  <thead>
+                    <tr className="bg-slate-50">
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Summary</th>
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Side</th>
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Grade</th>
+                      <th className="w-8 border-b border-slate-100" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mmtRows.map((row, idx) => (
+                      <tr key={row.id ?? idx} className="border-b border-slate-50 last:border-0">
+                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.motionMuscleGroup}</td>
+                        <td className="px-3 py-2 text-[10px] text-slate-600">{row.side || '—'}</td>
+                        <td className="p-1.5">
+                          <select
+                            aria-label="MMT Grade"
+                            className="apex-input min-w-28 px-2 py-1 text-[10px]"
+                            value={row.grade ?? ''}
+                            onChange={(e) => {
+                              const nextGrade = e.target.value;
+                              const next = [...mmtRows];
+                              const sidePrefix =
+                                row.side === 'Right' ? 'R ' : row.side === 'Left' ? 'L ' : '';
+                              const baseLabel = row.muscleGroup ?? String(row.motionMuscleGroup ?? '').split(' – ')[0];
+                              next[idx] = {
+                                ...row,
+                                grade: nextGrade,
+                                motionMuscleGroup: row.muscleGroup
+                                  ? `${sidePrefix}${baseLabel} – ${nextGrade}`
+                                  : `${baseLabel} – ${nextGrade}`,
+                              };
+                              set('mmt', next);
+                            }}
+                          >
+                            {MMT_GRADE_OPTIONS.map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1">
+                          <button
+                            type="button"
+                            aria-label="Remove muscle group"
+                            onClick={() => set('mmt', mmtRows.filter((_, j) => idx !== j))}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <details className="mt-3 rounded-xl bg-apex-wash p-3">
+              <summary className="cursor-pointer text-[10px] font-bold">MMT grade legend</summary>
+              <div className="mt-2 grid gap-1 sm:grid-cols-2">
+                {MMT_GRADES.map((x) => (
+                  <div key={x.grade} className="text-[9px]">
+                    <b>{x.grade}</b> — {x.description}
+                  </div>
+                ))}
+              </div>
+            </details>
+            <details className="mt-3 rounded-xl bg-slate-50 p-3">
+              <summary className="cursor-pointer text-[10px] font-bold">Deep tendon reflex (DTR) reference</summary>
+              <div className="mt-2 grid gap-1 sm:grid-cols-2">
+                {DTR_LEGEND.map((x) => (
+                  <div key={x.grade} className="text-[9px]">
+                    <b>{x.grade}</b> — {x.description}
+                  </div>
+                ))}
+              </div>
+            </details>
+            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+          </>
+        )}
+
+        {group(
+          'O.2.5 · Postural Assessment',
+          <>
+            {table('posturalAssessment', 'Postural findings', [
+              { key: 'position', label: 'Position', placeholder: 'Standing' },
+              { key: 'segment', label: 'Segment', type: 'select', options: [...POSTURAL_SEGMENTS] },
+              { key: 'anterior', label: 'Anterior' },
+              { key: 'posterior', label: 'Posterior' },
+              { key: 'lateral', label: 'Lateral' },
+            ])}
+            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+          </>
+        )}
+
+        {group(
+          'O.2.6 · Special Tests',
+          table('specialTests', 'Special tests', [
+            { key: 'test', label: 'Test' },
+            { key: 'procedure', label: 'Procedure' },
+            { key: 'positiveSign', label: 'Positive sign' },
+            { key: 'patientResponse', label: 'Patient response' },
+            { key: 'indication', label: 'Indication' },
+          ])
+        )}
+
+        {group(
+          'O.2.7 · Pain Scale Assessment',
+          objectFields('painScaleAssessment', [
+            ['scale', 'Scale used'],
+            ['location', 'Location'],
+            ['score', 'Score'],
+            ['reference', 'Reference'],
+          ])
+        )}
+
+        {group(
+          'O.2.8 · Assessment Tools / Outcome Measures',
+          table('outcomeMeasures', 'Outcome measures', [
+            { key: 'name', label: 'Name' },
+            { key: 'date', label: 'Date' },
+            { key: 'itemScores', label: 'Item scores' },
+            { key: 'subscaleScores', label: 'Subscale scores' },
+            { key: 'total', label: 'Total' },
+            { key: 'scoringReference', label: 'Scoring reference' },
+            { key: 'significance', label: 'Significance' },
+          ])
+        )}
+      </div>
+    );
+  }
+
+  if (section === 'ASSESSMENT')
+    return (
+      <div className="space-y-4">
+        {group(
+          'A.1 · Physical Therapy Diagnosis',
+          field('diagnosis', 'Student-formulated PT diagnosis', {
+            rows: 4,
+            placeholder: 'Enter the clinical diagnosis formulated by the student…',
+          })
+        )}
+        {group(
+          'A.2 · PT Prognosis',
+          field('prognosis', 'Student-formulated prognosis', {
+            rows: 4,
+            placeholder: 'Enter the prognosis formulated by the student…',
+          })
+        )}
+        {group(
+          'A.3 · Problem List (ICF)',
+          <div className="space-y-3">
+            {table('impairments', 'A.3.1 · Impairments', [
+              { key: 'problem', label: 'Problem / finding' },
+              { key: 'priority', label: 'Priority', type: 'number' },
+            ])}
+            {table('activityLimitations', 'A.3.2 · Activity Limitations', [
+              { key: 'problem', label: 'Problem / finding' },
+              { key: 'priority', label: 'Priority', type: 'number' },
+            ])}
+            {table('participationRestrictions', 'A.3.3 · Participation Restrictions', [
+              { key: 'problem', label: 'Problem / finding' },
+              { key: 'priority', label: 'Priority', type: 'number' },
+            ])}
+            <p className="text-[9px] text-slate-400">
+              Add, remove, and order your own findings. APEX does not formulate clinical content.
+            </p>
+          </div>
+        )}
+        {group(
+          'A.4 · Goals',
+          table(
+            'goals',
+            'Student-formulated goals',
+            [
+              { key: 'level', label: 'Level', type: 'select', options: ['Impairment', 'Activity', 'Participation'] },
+              { key: 'horizon', label: 'Horizon', type: 'select', options: ['STG', 'LTG'] },
+              { key: 'goal', label: 'Goal statement' },
+              { key: 'sessions', label: 'Sessions', type: 'number' },
+              { key: 'measure', label: 'Measure / criterion' },
+            ],
+            'STG: within 4 sessions or fewer. LTG: within 8 sessions or fewer.'
+          )
+        )}
+        <div className="rounded-xl bg-amber-50 p-3 text-[10px] leading-5 text-amber-900">
+          <b>Clinical responsibility:</b> diagnosis, prognosis, problem list, and goals are authored by the student. No
+          generated suggestions are provided.
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="space-y-4">
+      {group(
+        'P.1 · Plan of Care',
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {field('frequency', 'Frequency', { placeholder: 'e.g. 3× / week' })}
+            {field('duration', 'Duration', { placeholder: 'e.g. 6 weeks' })}
+            {field('plannedSessions', 'Planned sessions', { type: 'number', min: 1 })}
+          </div>
+          <div className="mt-3">{field('notes', 'Plan notes', { rows: 3 })}</div>
+        </>
+      )}
+      {group(
+        'P.2 · PT Interventions',
+        table('interventions', 'Intervention plan', [
+          { key: 'interventionName', label: 'Intervention name' },
+          { key: 'bodyRegion', label: 'Body region' },
+          { key: 'patientPosition', label: 'Patient position' },
+          { key: 'intensity', label: 'Intensity' },
+          { key: 'duration', label: 'Duration' },
+          { key: 'repetitions', label: 'Repetitions', type: 'number' },
+          { key: 'sets', label: 'Sets', type: 'number' },
+          { key: 'otherParameters', label: 'Other parameters' },
+        ])
+      )}
+      {group(
+        'P.3 · Home Exercise Program',
+        table('homeExerciseProgram', 'Home exercise program', [
+          { key: 'exercise', label: 'Exercise' },
+          { key: 'dosage', label: 'Dosage' },
+          { key: 'frequency', label: 'Frequency' },
+          { key: 'instructions', label: 'Instructions' },
+        ])
+      )}
+      {group(
+        'P.4 · Patient / Caregiver Education',
+        table('education', 'Education plan', [
+          { key: 'topic', label: 'Topic' },
+          { key: 'recipient', label: 'Recipient' },
+          { key: 'method', label: 'Method' },
+          { key: 'responseNotes', label: 'Notes' },
+        ])
+      )}
+      {group(
+        'P.5 · Additional Recommendations',
+        table('recommendations', 'Recommendations', [
+          { key: 'recommendation', label: 'Recommendation' },
+          { key: 'rationale', label: 'Student-authored rationale' },
+          { key: 'followUp', label: 'Follow-up' },
+        ])
+      )}
+    </div>
+  );
 }

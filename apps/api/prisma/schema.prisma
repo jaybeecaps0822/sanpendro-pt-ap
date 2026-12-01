@@ -98,6 +98,10 @@ model User {
   studentFacultyId String?  // Student ID / Faculty ID (kit I.2.2)
   cohort         String?    // e.g. "PT-4A"
   avatarSeed     String?    // deterministic avatar color/initials; illustration URLs later
+  avatarUrl      String?
+  age            Int?
+  birthday       DateTime?
+  contactNumber  String?
   timezone       String    @default("Asia/Manila")
   clinicalInstructorId String?  // for STUDENT role → assigned CI
   emailVerifiedAt DateTime?

@@ -7,12 +7,14 @@ function req(name: string, fallback?: string): string {
 }
 
 export const env = {
-  databaseUrl: req('DATABASE_URL'),
-  jwtAccessSecret: req('JWT_ACCESS_SECRET'),
-  jwtRefreshSecret: req('JWT_REFRESH_SECRET'),
-  port: Number(process.env.PORT ?? 4000),
-  appOrigin: req('APP_ORIGIN', 'http://localhost:5173'),
-  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
+  databaseUrl: process.env.DATABASE_URL ?? '',
+  jwtAccessSecret: req('JWT_ACCESS_SECRET', 'apex-dev-access-secret-change-in-production'),
+  jwtRefreshSecret: req('JWT_REFRESH_SECRET', 'apex-dev-refresh-secret-change-in-production'),
+  port: Number(process.env.PORT ?? 3000),
+  appOrigin: req('APP_ORIGIN', 'http://localhost:3000'),
+  corsOrigin: process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+    : (true as boolean | string[]),
   emailDevMode: (process.env.EMAIL_DEV_MODE ?? 'console') === 'console',
   smtp: {
     host: process.env.SMTP_HOST ?? '',

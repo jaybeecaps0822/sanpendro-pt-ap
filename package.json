@@ -8,19 +8,20 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
-    "build": "npm run build -w packages/shared && npm run build -w apps/api && npm run build -w apps/web",
+    "dev": "npm run build -w packages/shared && npm run build -w apps/web && npm run dev -w apps/api",
+    "build": "npm run build -w packages/shared && npm run build -w apps/api && npm run build -w apps/web && node scripts/bundle-deploy.mjs",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
     "db:reset": "npm run db:reset -w apps/api",
     "test": "npm test -w apps/api && npm test -w apps/web",
     "lint": "npm run lint -w apps/api && npm run lint -w apps/web",
-    "start": "npm run start -w apps/api"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.2"
+    "start": "node dist/server.cjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9"
   }
 }

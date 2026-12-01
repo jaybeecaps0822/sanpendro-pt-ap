@@ -1,4 +1,6 @@
 import './env';
+import fs from 'fs';
+import path from 'path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -19,10 +21,10 @@ import { errorHandler, notFound } from './middleware/error';
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet({ contentSecurityPolicy: false })); // CSP handled at the web layer/static host
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
-  app.use(morgan(env.port === 4000 && process.env.NODE_ENV !== 'production' ? 'dev' : 'combined'));
+  app.use(morgan(process.env.NODE_ENV !== 'production' ? 'dev' : 'combined'));
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
@@ -35,7 +37,24 @@ export function createApp() {
   app.use('/api/patient-drafts', patientDraftsRouter);
   app.use('/api/appointments', appointmentsRouter);
 
-  app.use(notFound);
+  app.use('/api', notFound);
+
+  const webDistDir = [
+    path.resolve(__dirname, 'public'),
+    path.resolve(__dirname, '../../web/dist'),
+    path.resolve(process.cwd(), 'dist/public'),
+    path.resolve(process.cwd(), 'apps/web/dist'),
+  ].find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+
+  if (webDistDir) {
+    app.use(express.static(webDistDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(webDistDir, 'index.html'));
+    });
+  } else {
+    app.use(notFound);
+  }
+
   app.use(errorHandler);
   return app;
 }

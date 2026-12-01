@@ -22,6 +22,10 @@ const publicUser = (u: any) => ({
   cohort: u.cohort,
   emailVerifiedAt: u.emailVerifiedAt,
   avatarSeed: u.avatarSeed ?? u.email,
+  avatarUrl: u.avatarUrl ?? null,
+  age: u.age ?? null,
+  birthday: u.birthday ? new Date(u.birthday).toISOString().slice(0, 10) : null,
+  contactNumber: u.contactNumber ?? null,
 });
 
 export async function register(input: {
@@ -164,4 +168,50 @@ export async function verifyEmail(token: string) {
     prisma.emailVerificationToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
   ]);
   return { ok: true };
+}
+
+export async function updateProfile(userId: string, input: {
+  fullName: string;
+  studentFacultyId?: string | null;
+  age?: number | '' | null;
+  birthday?: string | null;
+  contactNumber?: string | null;
+  email: string;
+  avatarUrl?: string | null;
+}) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.deletedAt) throw httpError(404, 'Account not found');
+
+  if (input.email !== user.email) {
+    const taken = await prisma.user.findUnique({ where: { email: input.email } });
+    if (taken && taken.id !== userId) {
+      throw httpError(409, 'An account with this email already exists');
+    }
+  }
+
+  const parts = input.fullName.trim().split(/\s+/).filter(Boolean);
+  const firstName = parts[0] ?? user.firstName;
+  const lastName = parts.length > 1 ? parts[parts.length - 1] : '';
+  const middleName = parts.length > 2 ? parts.slice(1, -1).join(' ') : null;
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      firstName,
+      middleName,
+      lastName: lastName || user.lastName,
+      email: input.email,
+      studentFacultyId: input.studentFacultyId ?? null,
+      age: input.age === '' || input.age === undefined ? null : input.age,
+      birthday: input.birthday ? new Date(`${input.birthday}T12:00:00`) : null,
+      contactNumber: input.contactNumber ?? null,
+      avatarUrl: input.avatarUrl ?? null,
+    },
+  });
+
+  await audit({ userId, action: 'AUTH_PROFILE_UPDATE', entity: 'User', entityId: userId, after: { email: updated.email } });
+  return {
+    ...publicUser(updated),
+    fullName: input.fullName.trim(),
+  };
 }

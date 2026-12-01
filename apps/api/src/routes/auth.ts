@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema } from '@apex/shared';
+import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, profileUpdateSchema } from '@apex/shared';
 import * as authService from '../services/authService';
 import { requireAuth, AuthedRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/error';
@@ -49,6 +49,11 @@ authRouter.post('/logout', asyncHandler(async (req: any, res: any) => {
 
 authRouter.get('/me', requireAuth, asyncHandler(async (req: AuthedRequest, res: any) => {
   res.json(await authService.me(req.user!.id));
+}));
+
+authRouter.patch('/profile', requireAuth, asyncHandler(async (req: AuthedRequest, res: any) => {
+  const input = profileUpdateSchema.parse(req.body);
+  res.json(await authService.updateProfile(req.user!.id, input));
 }));
 
 authRouter.post('/forgot-password', authLimiter, asyncHandler(async (req: any, res: any) => {

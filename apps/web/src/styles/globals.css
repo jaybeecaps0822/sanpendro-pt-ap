@@ -21,14 +21,14 @@ html, body, #root {
 
 body {
   font-family: 'Century Gothic', Futura, 'Avenir Next', sans-serif;
-  background: var(--apex-wash);
+  background: #1E1E1E;
   color: var(--apex-navy);
   -webkit-font-smoothing: antialiased;
 }
 
 /* ---------- Reusable APEX surfaces ---------- */
 .apex-card {
-  @apply bg-white rounded-[1.4rem] shadow-card;
+  @apply bg-white text-apex-navy rounded-[1.4rem] shadow-card;
 }
 
 .apex-pill-btn {

@@ -8,6 +8,12 @@
   "description": "Standardized Physical Therapy Examination & Documentation \u2014 San Pedro College",
   "icons": [
     {
+      "src": "/apex-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/apex-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",

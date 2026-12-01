@@ -5,6 +5,7 @@ export type User = {
   id: string; email: string; firstName: string; middleName?: string | null; lastName: string;
   fullName: string; role: 'STUDENT' | 'CLINICAL_INSTRUCTOR'; studentFacultyId?: string | null;
   cohort?: string | null; emailVerifiedAt?: string | null; avatarSeed?: string;
+  avatarUrl?: string | null; age?: number | null; birthday?: string | null; contactNumber?: string | null;
   clinicalInstructor?: { id: string; firstName: string; lastName: string; email: string } | null;
 };
 type AuthContextValue = { user: User | null; loading: boolean; signIn: (email: string, password: string, remember: boolean) => Promise<void>; signOut: () => Promise<void>; setUser: (u: User | null) => void };
