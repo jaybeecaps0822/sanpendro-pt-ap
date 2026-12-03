@@ -39,36 +39,33 @@ import {
   ROM_END_FEEL_OPTIONS,
   BODY_REGIONS,
   BodyRegion,
+  ROM_BODY_REGIONS,
+  RomBodyRegion,
   ROM_CATALOG,
   MMT_CATALOG,
+  EXPANDED_LIBRARY,
 } from '@apex/shared';
 
 type Props = { section: string; value: any; onChange: (value: any) => void };
 type Col = { key: string; label: string; type?: 'text' | 'number' | 'select' | 'textarea'; options?: string[]; placeholder?: string };
 const empty = { SUBJECTIVE: {}, OBJECTIVE: {}, ASSESSMENT: {}, PLAN: {} } as Record<string, any>;
 
-const VITAL_ORDER = ['BP', 'PR', 'HR', 'Temperature', 'SpO₂', 'RR'] as const;
+const VITAL_ORDER = ['BP', 'PR', 'RR', 'HR', 'Temperature', 'SpO₂'] as const;
 
-function stripDegree(raw: unknown): string {
-  return String(raw ?? '').replace(/°/g, '').trim();
-}
-
-function formatDegreeInput(nextRaw: string, prevFormatted: string): string {
-  // Handle backspace when user deletes the trailing degree symbol
-  if (prevFormatted.endsWith('°') && nextRaw === prevFormatted.slice(0, -1)) {
-    const trimmed = nextRaw.slice(0, -1);
-    return trimmed ? `${trimmed}°` : '';
-  }
-  const cleaned = nextRaw.replace(/[^0-9.-]/g, '');
-  if (!cleaned) return '';
-  return `${cleaned}°`;
+function parseRomEndpoints(raw: unknown): number[] | undefined {
+  const text = String(raw ?? '').trim();
+  if (!text || /\bmm\b/i.test(text)) return undefined;
+  const values = text.replace(/[–—−]/g, '-').match(/\d+(?:\.\d+)?/g);
+  if (!values || (values.length !== 1 && values.length !== 2)) return undefined;
+  return values.map(Number);
 }
 
 function calcRomDiff(normalRaw: unknown, measuredRaw: unknown): string {
-  const n = Number(stripDegree(normalRaw));
-  const mStr = stripDegree(measuredRaw);
-  if (mStr === '' || Number.isNaN(n) || Number.isNaN(Number(mStr))) return '';
-  return `${n - Number(mStr)}°`;
+  const normal = parseRomEndpoints(normalRaw);
+  const measured = parseRomEndpoints(measuredRaw);
+  if (!normal || !measured || normal.length !== measured.length) return '';
+  const difference = Math.max(...normal.map((value, index) => Math.abs(value - measured[index])));
+  return `${Number(difference.toFixed(1))}°`;
 }
 
 function isOtherOption(val: string) {
@@ -134,7 +131,7 @@ function UnitNumberInput({
           type="number"
           step="any"
           min={0}
-          className="apex-input pr-12"
+          className="apex-input vital-value-input pr-12"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -190,7 +187,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const set = (key: string, val: any) => onChange({ ...v, [key]: val });
 
   // ROM cascading builder state
-  const [romRegion, setRomRegion] = useState<BodyRegion>('UE');
+  const [romRegion, setRomRegion] = useState<RomBodyRegion>('UE');
   const romJoints = Object.keys(ROM_CATALOG[romRegion]);
   const [romJoint, setRomJoint] = useState<string>(romJoints[0]);
   const romMovements = ROM_CATALOG[romRegion][romJoint] ?? ROM_CATALOG[romRegion][romJoints[0]] ?? [];
@@ -198,10 +195,8 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const [romSide, setRomSide] = useState<string>('Right');
   const [romArom, setRomArom] = useState<string>('');
   const [romProm, setRomProm] = useState<string>('');
-  const [romNormal, setRomNormal] = useState<string>(
-    romMovements[0] ? `${romMovements[0].normal}°` : ''
-  );
-  const [romEndFeel, setRomEndFeel] = useState<string>('');
+  const [romNormal, setRomNormal] = useState<string>(romMovements[0]?.normal ?? '');
+  const [romEndFeel, setRomEndFeel] = useState<string>(romMovements[0]?.endFeel ?? '');
   const [romEndFeelSpec, setRomEndFeelSpec] = useState<string>('');
 
   // MMT cascading builder state
@@ -219,20 +214,25 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     setRomJoint(nextJoint);
     const firstMove = ROM_CATALOG[romRegion][nextJoint]?.[0];
     setRomMovement(firstMove?.movement ?? '');
-    setRomNormal(firstMove ? `${firstMove.normal}°` : '');
+    setRomNormal(firstMove?.normal ?? '');
+    setRomEndFeel(firstMove?.endFeel ?? '');
   }, [romRegion]);
 
   useEffect(() => {
     const firstMove = ROM_CATALOG[romRegion]?.[romJoint]?.[0];
     if (firstMove) {
       setRomMovement(firstMove.movement);
-      setRomNormal(`${firstMove.normal}°`);
+      setRomNormal(firstMove.normal);
+      setRomEndFeel(firstMove.endFeel);
     }
   }, [romJoint, romRegion]);
 
   useEffect(() => {
     const spec = ROM_CATALOG[romRegion]?.[romJoint]?.find((m) => m.movement === romMovement);
-    if (spec) setRomNormal(`${spec.normal}°`);
+    if (spec) {
+      setRomNormal(spec.normal);
+      setRomEndFeel(spec.endFeel);
+    }
   }, [romMovement, romJoint, romRegion]);
 
   useEffect(() => {
@@ -408,14 +408,44 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                     </td>
                   ))}
                   <td className="px-1">
-                    <button
-                      type="button"
-                      aria-label="Remove row"
-                      onClick={() => set(key, rows.filter((_, j) => i !== j))}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Icon name="close" size={13} />
-                    </button>
+                    <div className="flex items-center gap-0.5">
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          aria-label="Move row up"
+                          onClick={() => {
+                            const next = [...rows];
+                            [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                            set(key, next);
+                          }}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-apex-navy"
+                        >
+                          ↑
+                        </button>
+                      )}
+                      {i < rows.length - 1 && (
+                        <button
+                          type="button"
+                          aria-label="Move row down"
+                          onClick={() => {
+                            const next = [...rows];
+                            [next[i], next[i + 1]] = [next[i + 1], next[i]];
+                            set(key, next);
+                          }}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-apex-navy"
+                        >
+                          ↓
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label="Remove row"
+                        onClick={() => set(key, rows.filter((_, j) => i !== j))}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -431,41 +461,58 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       <div className="space-y-4">
         {group(
           'S.1 · Chief Complaint',
-          <div className="grid gap-3 sm:grid-cols-2">
-            {objectFields('chiefComplaint', [
-              ['text', 'Chief complaint', { rows: 2 }],
-              ['verbatim', 'Patient’s statement (verbatim)', { rows: 2 }],
-              ['notes', 'Notes', { rows: 2 }],
-            ])}
-          </div>
+          objectFields('chiefComplaint', [
+            ['text', 'Chief complaint', { rows: 2 }],
+            ['verbatim', 'Patient’s statement (verbatim)', { rows: 2 }],
+            ['notes', 'Notes', { rows: 2 }],
+          ])
         )}
         {group(
           'S.2 · History of Present Illness',
-          <div className="grid gap-3 sm:grid-cols-3">
-            {field('onset', 'Onset', { options: [...ONSET_OPTIONS] })}
-            {field('mechanism', 'Mechanism of injury', { options: [...MECHANISM_OPTIONS] })}
-            {field('location', 'Location')}
-            {field('duration', 'Duration')}
-            {field('frequency', 'Frequency', { options: [...FREQUENCY_OPTIONS] })}
-            {field('character', 'Character', { options: [...CHARACTER_OPTIONS] })}
-            {field('nprs', 'Pain scale · NPRS (0–10)', { type: 'number', min: 0, max: 10 })}
-            {field('irritability', 'Irritability', { options: [...IRRITABILITY_OPTIONS] })}
-            {field('aggravating', 'Aggravating factors', { rows: 2 })}
-            {field('relieving', 'Relieving factors', { rows: 2 })}
-            {field('chronological', 'Chronological history', { rows: 2 })}
-            {field('previousConsultations', 'Previous consultations', { rows: 2 })}
-            {field('previousTreatments', 'Previous treatments', { rows: 2 })}
-            {field('additional', 'Additional history', { rows: 2 })}
-          </div>
+          objectFields(
+            'hpi',
+            [
+              ['onset', 'Onset', { options: [...ONSET_OPTIONS] }],
+              ['mechanism', 'Mechanism of injury', { options: [...MECHANISM_OPTIONS] }],
+              ['location', 'Location'],
+              ['duration', 'Duration'],
+              ['frequency', 'Frequency', { options: [...FREQUENCY_OPTIONS] }],
+              ['character', 'Character', { options: [...CHARACTER_OPTIONS] }],
+              ['nprs', 'Pain scale · NPRS (0–10)', { type: 'number', min: 0, max: 10 }],
+              ['irritability', 'Irritability', { options: [...IRRITABILITY_OPTIONS] }],
+              ['aggravating', 'Aggravating factors', { rows: 2 }],
+              ['relieving', 'Relieving factors', { rows: 2 }],
+              ['chronological', 'Chronological history', { rows: 2 }],
+              ['previousConsultations', 'Previous consultations', { rows: 2 }],
+              ['previousTreatments', 'Previous treatments', { rows: 2 }],
+              ['additional', 'Additional history', { rows: 2 }],
+            ],
+            3
+          )
         )}
         {group(
-          'S.3–S.8 · Function, Goals & History',
+          'S.3 · Patient Goal(s)',
+          field('patientGoals', 'Patient goal(s)', { rows: 3 })
+        )}
+        {group(
+          'S.4 · Prior Level of Function',
+          field('priorLevelFunction', 'Prior level of function', { rows: 3 })
+        )}
+        {group(
+          'S.5 · Current Level of Function',
+          field('currentLevelFunction', 'Current level of function', { rows: 3 })
+        )}
+        {group(
+          'S.6 · Social History',
+          field('socialHistory', 'Social history', { rows: 3 })
+        )}
+        {group(
+          'S.7 · Employment Status',
+          field('employmentStatus', 'Employment status')
+        )}
+        {group(
+          'S.8 · General Health Status',
           <div className="grid gap-3 sm:grid-cols-2">
-            {field('patientGoals', 'Patient’s goal(s)', { rows: 2 })}
-            {field('priorLevelFunction', 'Prior level of function', { rows: 3 })}
-            {field('currentLevelFunction', 'Current level of function', { rows: 3 })}
-            {field('socialHistory', 'Social history', { rows: 2 })}
-            {field('employmentStatus', 'Employment status')}
             {field('generalHealthStatus', 'General health status', { rows: 2 })}
           </div>
         )}
@@ -587,6 +634,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         arom: romArom,
         prom: romProm,
         normal: romNormal,
+        unit: romMovementSpec?.unit ?? '°',
         aromDiff: romAromDiff,
         promDiff: romPromDiff,
         endFeel: endFeelVal,
@@ -594,7 +642,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       set('rom', [...romRows, entry]);
       setRomArom('');
       setRomProm('');
-      setRomEndFeel('');
       setRomEndFeelSpec('');
     };
 
@@ -602,10 +649,10 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       const next = [...romRows];
       const row = { ...next[idx] };
       if (key === 'arom') {
-        row.arom = formatDegreeInput(val, String(row.arom ?? ''));
+        row.arom = val;
         row.aromDiff = calcRomDiff(row.normal, row.arom);
       } else if (key === 'prom') {
-        row.prom = formatDegreeInput(val, String(row.prom ?? ''));
+        row.prom = val;
         row.promDiff = calcRomDiff(row.normal, row.prom);
       } else {
         row[key] = val;
@@ -679,7 +726,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Cardiovascular / Pulmonary & Vital Signs */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-apex-navy">Cardiovascular / Pulmonary</div>
+                <div className="text-xs font-bold text-apex-navy">O.1.1 · Cardiovascular / Pulmonary System</div>
                 <select
                   aria-label="Cardiovascular status"
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-apex-navy"
@@ -712,13 +759,18 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   <div className="mb-2 text-[11px] font-bold text-apex-navy">Blood Pressure (BP)</div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label className="block">
-                      <span className="apex-label">Value (mmHg)</span>
-                      <input
-                        className="apex-input"
-                        placeholder="e.g. 120/80"
-                        value={bp.value ?? ''}
-                        onChange={(e) => updateVital('BP', 'value', e.target.value)}
-                      />
+                      <span className="apex-label">Value</span>
+                      <div className="relative">
+                        <input
+                          className="apex-input pr-14"
+                          placeholder="e.g. 120/80"
+                          value={bp.value ?? ''}
+                          onChange={(e) => updateVital('BP', 'value', e.target.value)}
+                        />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                          mmHg
+                        </span>
+                      </div>
                     </label>
                     <label className="block">
                       <span className="apex-label">Site</span>
@@ -1010,7 +1062,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Integumentary — explicit high-contrast panel */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
-                <span className="text-xs font-bold tracking-wide text-white">Integumentary</span>
+                <span className="text-xs font-bold tracking-wide text-white">O.1.2 · Integumentary System</span>
                 <select
                   aria-label="Integumentary status"
                   className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
@@ -1043,7 +1095,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Musculoskeletal — explicit high-contrast panel */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
-                <span className="text-xs font-bold tracking-wide text-white">Musculoskeletal</span>
+                <span className="text-xs font-bold tracking-wide text-white">O.1.3 · Musculoskeletal System</span>
                 <select
                   aria-label="Musculoskeletal status"
                   className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
@@ -1099,7 +1151,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Neuromuscular immediately after Height & Weight */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
-                <span className="text-xs font-bold tracking-wide text-white">Neuromuscular</span>
+                <span className="text-xs font-bold tracking-wide text-white">O.1.4 · Neuromuscular System</span>
                 <select
                   aria-label="Neuromuscular status"
                   className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
@@ -1117,10 +1169,10 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 [
                   ['gait', 'Gait'],
                   ['locomotion', 'Locomotion'],
-                  ['balance', 'Balance'],
-                  ['motorFunction', 'Motor function'],
-                  ['motorControl', 'Motor control'],
-                  ['motorLearning', 'Motor learning'],
+                  ['balance', 'Balance', { options: [...SYSTEM_STATUS_OPTIONS] }],
+                  ['motorFunction', 'Motor function', { options: [...SYSTEM_STATUS_OPTIONS] }],
+                  ['motorControl', 'Motor control', { options: [...SYSTEM_STATUS_OPTIONS] }],
+                  ['motorLearning', 'Motor learning', { options: [...SYSTEM_STATUS_OPTIONS] }],
                   ['neuromuscularRemarks', 'Remarks', { rows: 2 }],
                 ],
                 2
@@ -1128,14 +1180,24 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {objectFields('systemsReview', [
-                ['communication', 'Communication'],
-                ['affect', 'Affect'],
-                ['cognition', 'Cognition'],
-                ['learningBarriers', 'Learning barriers'],
-                ['learningStyle', 'Learning style'],
-                ['educationNeeds', 'Education needs'],
-              ])}
+              {group('O.1.5 · Communication', (
+                <textarea rows={2} className="apex-input" value={systems.communication ?? ''} onChange={(e) => updateSystem('communication', e.target.value)} />
+              ))}
+              {group('O.1.6 · Affect', (
+                <textarea rows={2} className="apex-input" value={systems.affect ?? ''} onChange={(e) => updateSystem('affect', e.target.value)} />
+              ))}
+              {group('O.1.7 · Cognition', (
+                <textarea rows={2} className="apex-input" value={systems.cognition ?? ''} onChange={(e) => updateSystem('cognition', e.target.value)} />
+              ))}
+              {group('O.1.8 · Learning Barriers', (
+                <textarea rows={2} className="apex-input" value={systems.learningBarriers ?? ''} onChange={(e) => updateSystem('learningBarriers', e.target.value)} />
+              ))}
+              {group('O.1.9 · Learning Style', (
+                <textarea rows={2} className="apex-input" value={systems.learningStyle ?? ''} onChange={(e) => updateSystem('learningStyle', e.target.value)} />
+              ))}
+              {group('O.1.10 · Education Needs', (
+                <textarea rows={2} className="apex-input" value={systems.educationNeeds ?? ''} onChange={(e) => updateSystem('educationNeeds', e.target.value)} />
+              ))}
             </div>
           </div>
         )}
@@ -1236,8 +1298,8 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="block">
                   <span className="apex-label">Body Region</span>
-                  <select className="apex-input" value={romRegion} onChange={(e) => setRomRegion(e.target.value as BodyRegion)}>
-                    {BODY_REGIONS.map((r) => (
+                  <select className="apex-input" value={romRegion} onChange={(e) => setRomRegion(e.target.value as RomBodyRegion)}>
+                    {ROM_BODY_REGIONS.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -1280,37 +1342,37 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
 
               <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <label className="block">
-                  <span className="apex-label">Normal (N°)</span>
-                  <input
-                    className="apex-input"
-                    value={romNormal}
-                    onChange={(e) => setRomNormal(formatDegreeInput(e.target.value, romNormal))}
-                  />
-                </label>
-                <label className="block">
                   <span className="apex-label">AROM</span>
                   <input
                     className="apex-input"
-                    placeholder="e.g. 150°"
+                    placeholder={`e.g. ${romMovementSpec?.normal ?? '0–90°'}`}
                     value={romArom}
-                    onChange={(e) => setRomArom(formatDegreeInput(e.target.value, romArom))}
+                    onChange={(e) => setRomArom(e.target.value)}
                   />
                 </label>
                 <label className="block">
                   <span className="apex-label">PROM</span>
                   <input
                     className="apex-input"
-                    placeholder="e.g. 165°"
+                    placeholder={`e.g. ${romMovementSpec?.normal ?? '0–90°'}`}
                     value={romProm}
-                    onChange={(e) => setRomProm(formatDegreeInput(e.target.value, romProm))}
+                    onChange={(e) => setRomProm(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  <span className="apex-label">AROM Diff (N°−AROM)</span>
+                  <span className="apex-label">Normal</span>
+                  <input
+                    className="apex-input"
+                    value={romNormal}
+                    onChange={(e) => setRomNormal(e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="apex-label">AROM Diff</span>
                   <input className="apex-input bg-slate-100 font-semibold" readOnly value={romAromDiff} placeholder="Auto" />
                 </label>
                 <label className="block">
-                  <span className="apex-label">PROM Diff (N°−PROM)</span>
+                  <span className="apex-label">PROM Diff</span>
                   <input className="apex-input bg-slate-100 font-semibold" readOnly value={romPromDiff} placeholder="Auto" />
                 </label>
                 <SelectWithSpecify
@@ -1337,9 +1399,9 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   <thead>
                     <tr className="bg-slate-50">
                       <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Motion</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">Normal</th>
                       <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM</th>
                       <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM</th>
+                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">Normal</th>
                       <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM Diff</th>
                       <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM Diff</th>
                       <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">End-Feel</th>
@@ -1350,7 +1412,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                     {romRows.map((row, idx) => (
                       <tr key={row.id ?? idx} className="border-b border-slate-50 last:border-0">
                         <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.motion}</td>
-                        <td className="p-1.5 text-[10px] font-semibold text-slate-600">{row.normal}</td>
                         <td className="p-1.5">
                           <input
                             aria-label="AROM"
@@ -1367,6 +1428,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                             onChange={(e) => updateRomRow(idx, 'prom', e.target.value)}
                           />
                         </td>
+                        <td className="p-1.5 text-[10px] font-semibold text-slate-600">{row.normal}</td>
                         <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.aromDiff || '—'}</td>
                         <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.promDiff || '—'}</td>
                         <td className="p-1.5">
@@ -1400,7 +1462,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 </table>
               </div>
             )}
-            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+            <div className="mt-3">{field('romSignificance', 'ROM Significance', { rows: 2 })}</div>
           </>,
           'Select Body Region, Joint/Area, and Movement; enter AROM/PROM to compute N° − measured difference automatically.'
         )}
@@ -1554,7 +1616,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 ))}
               </div>
             </details>
-            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+            <div className="mt-3">{field('mmtSignificance', 'MMT Significance', { rows: 2 })}</div>
           </>
         )}
 
@@ -1568,19 +1630,23 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
               { key: 'posterior', label: 'Posterior' },
               { key: 'lateral', label: 'Lateral' },
             ])}
-            <div className="mt-3">{field('significance', 'Significance', { rows: 2 })}</div>
+            <div className="mt-3">{field('posturalSignificance', 'Postural Significance', { rows: 2 })}</div>
           </>
         )}
 
         {group(
           'O.2.6 · Special Tests',
-          table('specialTests', 'Special tests', [
-            { key: 'test', label: 'Test' },
-            { key: 'procedure', label: 'Procedure' },
-            { key: 'positiveSign', label: 'Positive sign' },
-            { key: 'patientResponse', label: 'Patient response' },
-            { key: 'indication', label: 'Indication' },
-          ])
+          <>
+            {table('specialTests', 'Special tests', [
+              { key: 'test', label: 'Test' },
+              { key: 'procedure', label: 'Procedure' },
+              { key: 'positiveSign', label: 'Positive sign' },
+              { key: 'patientResponse', label: 'Patient response' },
+              { key: 'indication', label: 'Indication' },
+            ])}
+            <div className="mt-3">{field('specialTestReference', 'Approved Reference', { rows: 2 })}</div>
+            <div className="mt-3">{field('specialTestSignificance', 'Significance', { rows: 2 })}</div>
+          </>
         )}
 
         {group(
@@ -1590,6 +1656,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             ['location', 'Location'],
             ['score', 'Score'],
             ['reference', 'Reference'],
+            ['additionalFindings', 'Additional findings', { rows: 2 }],
           ])
         )}
 
@@ -1597,13 +1664,43 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           'O.2.8 · Assessment Tools / Outcome Measures',
           table('outcomeMeasures', 'Outcome measures', [
             { key: 'name', label: 'Name' },
-            { key: 'date', label: 'Date' },
+            { key: 'date', label: 'Assessment date' },
             { key: 'itemScores', label: 'Item scores' },
             { key: 'subscaleScores', label: 'Subscale scores' },
             { key: 'total', label: 'Total' },
             { key: 'scoringReference', label: 'Scoring reference' },
             { key: 'significance', label: 'Significance' },
           ])
+        )}
+        {group(
+          'O.2.9 · Additional Tests and Measures',
+          <>
+            <p className="mb-3 text-[9px] leading-4 text-slate-500">
+              Proposed expandable examination library. Select only categories approved for use in the APEX scope.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {EXPANDED_LIBRARY.map((category) => {
+                const selected: string[] = Array.isArray(v.additionalTestCategories) ? v.additionalTestCategories : [];
+                const active = selected.includes(category);
+                return (
+                  <label key={category} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-[10px] text-apex-navy">
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={(e) =>
+                        set(
+                          'additionalTestCategories',
+                          e.target.checked ? [...selected, category] : selected.filter((item) => item !== category)
+                        )
+                      }
+                    />
+                    {category}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="mt-3">{field('additionalTestsNotes', 'Additional findings / notes', { rows: 3 })}</div>
+          </>
         )}
       </div>
     );
@@ -1648,18 +1745,29 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         )}
         {group(
           'A.4 · Goals',
-          table(
-            'goals',
-            'Student-formulated goals',
-            [
-              { key: 'level', label: 'Level', type: 'select', options: ['Impairment', 'Activity', 'Participation'] },
+          <div className="space-y-3">
+            {table('impairmentGoals', 'A.4.1 · Impairment-Level Goals', [
               { key: 'horizon', label: 'Horizon', type: 'select', options: ['STG', 'LTG'] },
               { key: 'goal', label: 'Goal statement' },
               { key: 'sessions', label: 'Sessions', type: 'number' },
               { key: 'measure', label: 'Measure / criterion' },
-            ],
-            'STG: within 4 sessions or fewer. LTG: within 8 sessions or fewer.'
-          )
+            ])}
+            {table('activityGoals', 'A.4.2 · Activity-Level Goals', [
+              { key: 'horizon', label: 'Horizon', type: 'select', options: ['STG', 'LTG'] },
+              { key: 'goal', label: 'Goal statement' },
+              { key: 'sessions', label: 'Sessions', type: 'number' },
+              { key: 'measure', label: 'Measure / criterion' },
+            ])}
+            {table('participationGoals', 'A.4.3 · Participation-Level Goals', [
+              { key: 'horizon', label: 'Horizon', type: 'select', options: ['STG', 'LTG'] },
+              { key: 'goal', label: 'Goal statement' },
+              { key: 'sessions', label: 'Sessions', type: 'number' },
+              { key: 'measure', label: 'Measure / criterion' },
+            ])}
+            <p className="text-[9px] text-slate-400">
+              Goals must be manually added, edited, removed, and rearranged by the student.
+            </p>
+          </div>
         )}
         <div className="rounded-xl bg-amber-50 p-3 text-[10px] leading-5 text-amber-900">
           <b>Clinical responsibility:</b> diagnosis, prognosis, problem list, and goals are authored by the student. No

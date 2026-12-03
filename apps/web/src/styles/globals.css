@@ -50,6 +50,16 @@ body {
   @apply block text-[10px] font-bold uppercase tracking-wide text-apex-blue mb-1;
 }
 
+.vital-value-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.vital-value-input::-webkit-outer-spin-button,
+.vital-value-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .apex-chip {
   @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold;
 }

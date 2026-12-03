@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CIVIL_STATUS_OPTIONS,
@@ -250,10 +250,12 @@ export function Patients() {
             Your clinical documentation and saved drafts, organized in one place.
           </p>
         </div>
-        <Link to="/patients/new" className="apex-btn-primary px-5 py-2.5 text-xs">
-          <Icon name="plus" size={15} />
-          New patient record
-        </Link>
+        {isStudent && (
+          <Link to="/patients/new" className="apex-btn-primary px-5 py-2.5 text-xs">
+            <Icon name="plus" size={15} />
+            New patient record
+          </Link>
+        )}
       </div>
 
       <div className="apex-card overflow-hidden">
@@ -390,11 +392,11 @@ export function Patients() {
                 >
                   Clear search
                 </button>
-              ) : (
+              ) : isStudent ? (
                 <Link className="apex-btn-primary px-4 py-2 text-[10px]" to="/patients/new">
                   Create patient
                 </Link>
-              )
+              ) : undefined
             }
           />
         ) : (
@@ -617,6 +619,12 @@ const STEP_NAMES = [
 ];
 
 export function NewPatient() {
+  const { user } = useAuth();
+  if (user?.role !== 'STUDENT') return <Navigate to="/patients" replace />;
+  return <NewPatientWizard />;
+}
+
+function NewPatientWizard() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -840,7 +848,10 @@ export function NewPatient() {
     { key: 'PLAN', stepIndex: 6 },
   ];
 
-  const activeSoapKey = ['', '', 'SUBJECTIVE', 'OBJECTIVE', 'ASSESSMENT', 'PLAN'][step];
+  const activeSoapKey =
+    step >= 3 && step <= 6
+      ? (['SUBJECTIVE', 'OBJECTIVE', 'ASSESSMENT', 'PLAN'] as const)[step - 3]
+      : undefined;
   const assessmentProgress = computeAssessmentProgress(form, notes);
 
   return (

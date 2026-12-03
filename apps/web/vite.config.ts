@@ -12,7 +12,7 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: process.env.VITE_API_URL || `http://localhost:${process.env.PORT || 3000}`,
         changeOrigin: true,
       },
     },

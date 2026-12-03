@@ -216,97 +216,167 @@ export const SPO2_POSITION_OPTIONS = ['Sitting', 'Supine', 'Standing', 'Other: S
 export const SPO2_REMARKS_OPTIONS = ['Normal', 'Desaturation', 'Other: Specify'] as const;
 
 export const PALPATION_TEMPERATURE_OPTIONS = ['Normothermic', 'Warm', 'Cold', 'Other: Specify'] as const;
-export const ROM_END_FEEL_OPTIONS = ['Soft', 'Firm', 'Hard', 'Empty', 'Other: Specify'] as const;
+export const ROM_END_FEEL_OPTIONS = [
+  'Soft',
+  'Firm',
+  'Hard',
+  'Empty',
+  'Bony',
+  'Firm/Bony',
+  'Bony/Firm',
+  'Soft/Firm',
+  'Other: Specify',
+] as const;
 
 export const BODY_REGIONS = ['UE', 'LE', 'Cervical', 'Thoracic', 'Lumbar'] as const;
 export type BodyRegion = (typeof BODY_REGIONS)[number];
 
+export const ROM_BODY_REGIONS = ['UE', 'LE', 'TMJ', 'Cervical', 'Thoracolumbar'] as const;
+export type RomBodyRegion = (typeof ROM_BODY_REGIONS)[number];
+
 export interface RomMovementSpec {
   movement: string;
-  normal: number;
+  normal: string;
+  endFeel: string;
+  unit?: '°' | 'mm';
   hasSide?: boolean;
 }
 
-export const ROM_CATALOG: Record<BodyRegion, Record<string, RomMovementSpec[]>> = {
+const romMove = (
+  movement: string,
+  normal: string,
+  endFeel: string,
+  options: { hasSide?: boolean; unit?: '°' | 'mm' } = {},
+): RomMovementSpec => ({ movement, normal, endFeel, ...options });
+
+export const ROM_CATALOG: Record<RomBodyRegion, Record<string, RomMovementSpec[]>> = {
   UE: {
     Shoulder: [
-      { movement: 'Flexion', normal: 180, hasSide: true },
-      { movement: 'Extension', normal: 60, hasSide: true },
-      { movement: 'Abduction', normal: 180, hasSide: true },
-      { movement: 'Adduction', normal: 45, hasSide: true },
-      { movement: 'Internal Rotation', normal: 70, hasSide: true },
-      { movement: 'External Rotation', normal: 90, hasSide: true },
-      { movement: 'Horizontal Abduction', normal: 45, hasSide: true },
-      { movement: 'Horizontal Adduction', normal: 135, hasSide: true },
+      romMove('Flexion', '0–180°', 'Firm'),
+      romMove('Extension', '180°–0°', 'Firm'),
+      romMove('Hyperextension', '0–60°', 'Firm'),
+      romMove('Abduction', '0–180°', 'Firm'),
+      romMove('Adduction', '180°–0°', 'Firm'),
+      romMove('Medial Rotation', '0–70°', 'Firm'),
+      romMove('Lateral Rotation', '0–90°', 'Firm'),
     ],
     Elbow: [
-      { movement: 'Flexion', normal: 150, hasSide: true },
-      { movement: 'Extension', normal: 0, hasSide: true },
-    ],
-    Forearm: [
-      { movement: 'Pronation', normal: 80, hasSide: true },
-      { movement: 'Supination', normal: 80, hasSide: true },
+      romMove('Flexion', '0–150°', 'Soft'),
+      romMove('Extension', '150°–0°', 'Bony'),
+      romMove('Supination', '0–80°', 'Firm'),
+      romMove('Pronation', '0–80°', 'Firm/Bony'),
     ],
     Wrist: [
-      { movement: 'Flexion', normal: 80, hasSide: true },
-      { movement: 'Extension', normal: 70, hasSide: true },
-      { movement: 'Radial Deviation', normal: 20, hasSide: true },
-      { movement: 'Ulnar Deviation', normal: 30, hasSide: true },
+      romMove('Flexion', '0–80°', 'Firm'),
+      romMove('Extension', '80°–0°', 'Firm'),
+      romMove('Hyperextension', '0–70°', 'Firm'),
+      romMove('Ulnar Deviation', '0–30°', 'Firm'),
+      romMove('Radial Deviation', '0–20°', 'Firm'),
     ],
-    'Hand / Fingers': [
-      { movement: 'MCP Flexion', normal: 90, hasSide: true },
-      { movement: 'MCP Extension', normal: 45, hasSide: true },
-      { movement: 'PIP Flexion', normal: 100, hasSide: true },
-      { movement: 'DIP Flexion', normal: 90, hasSide: true },
-      { movement: 'Thumb Palmar Abduction', normal: 70, hasSide: true },
+    'Thumb CMC': [
+      romMove('Flexion', '0–15°', 'Soft'),
+      romMove('Extension', '15°–0°', 'Firm'),
+      romMove('Hyperextension', '0–20°', 'Firm'),
+      romMove('Abduction', '0–70°', 'Firm'),
+      romMove('Adduction', '70°–0°', 'Soft'),
+    ],
+    'Thumb MCP': [
+      romMove('Flexion', '0–90°', 'Bony/Firm'),
+      romMove('Extension', '90°–0°', 'Firm'),
+      romMove('Hyperextension', '0–45°', 'Firm'),
+      romMove('Abduction', '0–20°', 'Firm'),
+      romMove('Adduction', '20°–0°', 'Firm'),
+    ],
+    'DIP (Thumb)': [
+      romMove('Flexion', '0–80°', 'Firm'),
+      romMove('Extension', '80°–0°', 'Firm'),
+      romMove('Hyperextension', '0–20°', 'Firm'),
+    ],
+    'PIP (UE)': [
+      romMove('Flexion', '0–100°', 'Firm'),
+      romMove('Extension', '100°–0°', 'Firm'),
+    ],
+    'DIP (UE)': [
+      romMove('Flexion', '0–90°', 'Firm'),
+      romMove('Extension', '90°–0°', 'Firm'),
     ],
   },
   LE: {
     Hip: [
-      { movement: 'Flexion', normal: 120, hasSide: true },
-      { movement: 'Extension', normal: 30, hasSide: true },
-      { movement: 'Abduction', normal: 45, hasSide: true },
-      { movement: 'Adduction', normal: 30, hasSide: true },
-      { movement: 'Internal Rotation', normal: 45, hasSide: true },
-      { movement: 'External Rotation', normal: 45, hasSide: true },
+      romMove('Flexion', '0–120°', 'Soft'),
+      romMove('Extension', '120°–0°', 'Firm'),
+      romMove('Hyperextension', '0–20°', 'Firm'),
+      romMove('Abduction', '0–45°', 'Firm'),
+      romMove('Adduction', '0–20°', 'Firm'),
+      romMove('Horizontal Adduction', '0–30°', 'Firm'),
+      romMove('Medial Rotation', '0–45°', 'Firm'),
+      romMove('Lateral Rotation', '0–45°', 'Firm'),
     ],
     Knee: [
-      { movement: 'Flexion', normal: 135, hasSide: true },
-      { movement: 'Extension', normal: 0, hasSide: true },
+      romMove('Flexion', '0–135°', 'Soft'),
+      romMove('Extension', '135°–0°', 'Firm'),
+      romMove('Hyperextension', '0–10°', 'Firm'),
     ],
     Ankle: [
-      { movement: 'Dorsiflexion', normal: 20, hasSide: true },
-      { movement: 'Plantarflexion', normal: 50, hasSide: true },
+      romMove('Dorsiflexion', '0–20°', 'Firm'),
+      romMove('Plantarflexion', '0–50°', 'Firm'),
+      romMove('Inversion', '0–35°', 'Firm'),
+      romMove('Eversion', '0–15°', 'Firm/Bony'),
     ],
-    'Subtalar / Foot': [
-      { movement: 'Inversion', normal: 35, hasSide: true },
-      { movement: 'Eversion', normal: 15, hasSide: true },
-      { movement: '1st MTP Extension', normal: 70, hasSide: true },
-      { movement: '1st MTP Flexion', normal: 45, hasSide: true },
+    Subtalar: [
+      romMove('Inversion', '0–5°', 'Firm'),
+      romMove('Eversion', '0–5°', 'Firm/Bony'),
+    ],
+    MTP: [
+      romMove('Flexion', '0–40°', 'Firm'),
+      romMove('Extension', '0–40°', 'Firm'),
+      romMove('Hyperextension', '0–40°', 'Firm'),
+      romMove('Abduction', '0–10/20°', 'Firm'),
+    ],
+    'MTP (Big toe)': [
+      romMove('Flexion', '0–45°', 'Firm'),
+      romMove('Extension', '45°–0°', 'Firm'),
+      romMove('Hyperextension', '0–70°', 'Firm'),
+      romMove('Abduction', '0–10/20°', 'Firm'),
+    ],
+    'DIP (Big Toe)': [
+      romMove('Flexion', '0–90°', 'Soft/Firm'),
+      romMove('Extension', '90°–0°', 'Bony'),
+      romMove('Hyperextension', '0–5°', 'Bony'),
+    ],
+    'PIP (LE)': [
+      romMove('Flexion', '0–35°', 'Soft/Firm'),
+      romMove('Extension', '35°–0°', 'Bony'),
+    ],
+    'DIP (LE)': [
+      romMove('Flexion', '0–60°', 'Firm'),
+      romMove('Extension', '60°–0°', 'Bony'),
+    ],
+  },
+  TMJ: {
+    TMJ: [
+      romMove('Depression–Elevation', '35–55 mm', 'Firm', { hasSide: false, unit: 'mm' }),
+      romMove('Protrusion', '6–9 mm or 3–10 mm', 'Firm', { hasSide: false, unit: 'mm' }),
+      romMove('Retrusion', '3 mm', 'Firm', { hasSide: false, unit: 'mm' }),
+      romMove('Lateral Excursion', '10–12 (15) mm', 'Firm', { unit: 'mm' }),
     ],
   },
   Cervical: {
     'Cervical Spine': [
-      { movement: 'Flexion', normal: 45, hasSide: false },
-      { movement: 'Extension', normal: 45, hasSide: false },
-      { movement: 'Lateral Flexion', normal: 45, hasSide: true },
-      { movement: 'Rotation', normal: 60, hasSide: true },
+      romMove('Flexion', '0–45°', 'Firm', { hasSide: false }),
+      romMove('Extension', '45°–0°', 'Firm', { hasSide: false }),
+      romMove('Hyperextension', '0–45°', 'Firm', { hasSide: false }),
+      romMove('Lateral Flexion', '0–45°', 'Firm'),
+      romMove('Rotation', '0–60°', 'Firm'),
     ],
   },
-  Thoracic: {
-    'Thoracic Spine': [
-      { movement: 'Flexion', normal: 45, hasSide: false },
-      { movement: 'Extension', normal: 25, hasSide: false },
-      { movement: 'Lateral Flexion', normal: 30, hasSide: true },
-      { movement: 'Rotation', normal: 35, hasSide: true },
-    ],
-  },
-  Lumbar: {
-    'Lumbar Spine': [
-      { movement: 'Flexion', normal: 60, hasSide: false },
-      { movement: 'Extension', normal: 25, hasSide: false },
-      { movement: 'Lateral Flexion', normal: 25, hasSide: true },
-      { movement: 'Rotation', normal: 30, hasSide: true },
+  Thoracolumbar: {
+    'Thoracolumbar Spine': [
+      romMove('Flexion', '0–80°', 'Firm', { hasSide: false }),
+      romMove('Extension', '80°–0°', 'Firm', { hasSide: false }),
+      romMove('Hyperextension', '0–25°', 'Firm', { hasSide: false }),
+      romMove('Lateral Flexion', '0–35°', 'Firm'),
+      romMove('Rotation', '0–45°', 'Firm'),
     ],
   },
 };
@@ -515,7 +585,7 @@ export const objectiveContentSchema = z.object({
   systemsReview: z.object({ cardiovascularPulmonary: z.any().optional(), integumentary: z.any().optional(), musculoskeletal: z.any().optional(), neuromuscular: z.any().optional(), communication: textValue, affect: textValue, cognition: textValue, learningBarriers: textValue, learningStyle: textValue, educationNeeds: textValue }).passthrough().default({}),
   observation: z.object({ ambulatoryStatus: textValue, bodyType: textValue, posturalGaitDeviations: textValue, swelling: textValue, scarsWounds: textValue, atrophy: textValue, assistiveDevices: textValue, orthoses: textValue, notes: textValue }).passthrough().default({}),
   palpation: z.object({ temperature: textValue, spasm: textValue, tenderness: textValue, edema: textValue, notes: textValue }).passthrough().default({}),
-  vitals: rowArray, rom: rowArray, mmt: rowArray, posturalAssessment: rowArray, specialTests: rowArray, painScaleAssessment: z.object({ scale: textValue, location: textValue, score: textValue, reference: textValue }).passthrough().default({}), outcomeMeasures: rowArray, expandedLibrary: z.record(z.any()).optional(), significance: textValue,
+  vitals: rowArray, rom: rowArray, romSignificance: textValue, mmt: rowArray, mmtSignificance: textValue, posturalAssessment: rowArray, posturalSignificance: textValue, specialTests: rowArray, painScaleAssessment: z.object({ scale: textValue, location: textValue, score: textValue, reference: textValue }).passthrough().default({}), outcomeMeasures: rowArray, expandedLibrary: z.record(z.any()).optional(), significance: textValue,
 }).passthrough();
 export const assessmentContentSchema = z.object({ diagnosis: textValue, prognosis: textValue, impairments: rowArray, activityLimitations: rowArray, participationRestrictions: rowArray, goals: rowArray.superRefine((rows, ctx) => { rows.forEach((row, index) => { const sessions = Number(row.sessions); if (row.horizon === 'STG' && sessions > 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'STG must be within 4 sessions or fewer' }); if (row.horizon === 'LTG' && sessions > 8) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'LTG must be within 8 sessions or fewer' }); }); }) }).passthrough();
 export const planContentSchema = z.object({ frequency: textValue, duration: textValue, plannedSessions: z.union([z.number().int().min(1).max(999), z.literal(''), z.undefined()]), notes: textValue, interventions: rowArray, homeExerciseProgram: rowArray, education: rowArray, recommendations: rowArray }).passthrough();

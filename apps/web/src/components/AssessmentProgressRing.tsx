@@ -117,7 +117,13 @@ export function computeAssessmentProgress(
     ['PT Diagnosis', isFilled(a.diagnosis)],
     ['PT Prognosis', isFilled(a.prognosis)],
     ['Problem List (ICF)', hasProblem],
-    ['Clinical Goals (at least 1)', hasFilledRow(a.goals)],
+    [
+      'Clinical Goals (at least 1)',
+      hasFilledRow(a.impairmentGoals) ||
+        hasFilledRow(a.activityGoals) ||
+        hasFilledRow(a.participationGoals) ||
+        hasFilledRow(a.goals),
+    ],
   ]);
 
   const planRes = evalChecks([

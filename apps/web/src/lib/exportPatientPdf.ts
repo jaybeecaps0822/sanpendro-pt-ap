@@ -432,17 +432,19 @@ export function exportPatientRecordToPdf(
         );
       }
 
-      const funcFields: [string, string][] = [
-        ['Patient Goals', valOrDash(c.patientGoals)],
-        ['Prior Level of Function', valOrDash(c.priorLevelFunction)],
-        ['Current Level of Function', valOrDash(c.currentLevelFunction)],
-        ['Social History', valOrDash(c.socialHistory)],
-        ['Employment Status', valOrDash(c.employmentStatus)],
-        ['General Health Status', valOrDash(c.generalHealthStatus)],
+      const subjectiveSections: [string, [string, string][]][] = [
+        ['S.3 · Patient Goal(s)', [['Patient Goals', valOrDash(c.patientGoals)]]],
+        ['S.4 · Prior Level of Function', [['Prior Level of Function', valOrDash(c.priorLevelFunction)]]],
+        ['S.5 · Current Level of Function', [['Current Level of Function', valOrDash(c.currentLevelFunction)]]],
+        ['S.6 · Social History', [['Social History', valOrDash(c.socialHistory)]]],
+        ['S.7 · Employment Status', [['Employment Status', valOrDash(c.employmentStatus)]]],
+        ['S.8 · General Health Status', [['General Health Status', valOrDash(c.generalHealthStatus)]]],
       ];
-      if (funcFields.some(([, v]) => v !== '—')) {
-        y = drawSubheading(doc, y, 'S.3–S.8 · Function, Goals & History');
-        y = renderKeyValuePairs(doc, y, funcFields, 1);
+      for (const [title, pairs] of subjectiveSections) {
+        if (pairs.some(([, v]) => v !== '—')) {
+          y = drawSubheading(doc, y, title);
+          y = renderKeyValuePairs(doc, y, pairs, 1);
+        }
       }
 
       const fhxRows = filterNonEmptyRows(c.familyHealthHx);
@@ -664,75 +666,96 @@ export function exportPatientRecordToPdf(
       }
 
       const romRows = filterNonEmptyRows(c.rom);
-      if (romRows.length) {
+      if (romRows.length || hasAnyData(c.romSignificance)) {
         y = drawSubheading(doc, y, 'O.2.3 · Range of Motion (ROM)');
-        y = renderDataTable(
-          doc,
-          y,
-          ['Motion', 'Region', 'Side', 'Normal (N°)', 'AROM', 'PROM', 'AROM Diff', 'PROM Diff', 'End-Feel'],
-          romRows.map((r) => [
-            valOrDash(r.motion),
-            valOrDash(r.region),
-            valOrDash(r.side),
-            valOrDash(r.normal),
-            valOrDash(r.arom),
-            valOrDash(r.prom),
-            valOrDash(r.aromDiff),
-            valOrDash(r.promDiff),
-            valOrDash(r.endFeel),
-          ])
-        );
+        if (romRows.length) {
+          y = renderDataTable(
+            doc,
+            y,
+            ['Motion', 'Region', 'Side', 'AROM', 'PROM', 'Normal', 'AROM Diff', 'PROM Diff', 'End-Feel'],
+            romRows.map((r) => [
+              valOrDash(r.motion),
+              valOrDash(r.region),
+              valOrDash(r.side),
+              valOrDash(r.arom),
+              valOrDash(r.prom),
+              valOrDash(r.normal),
+              valOrDash(r.aromDiff),
+              valOrDash(r.promDiff),
+              valOrDash(r.endFeel),
+            ])
+          );
+        }
+        if (hasAnyData(c.romSignificance)) {
+          y = renderKeyValuePairs(doc, y, [['ROM Significance', valOrDash(c.romSignificance)]], 1);
+        }
       }
 
       const mmtRows = filterNonEmptyRows(c.mmt);
-      if (mmtRows.length) {
+      if (mmtRows.length || hasAnyData(c.mmtSignificance)) {
         y = drawSubheading(doc, y, 'O.2.4 · Manual Muscle Testing (MMT)');
-        y = renderDataTable(
-          doc,
-          y,
-          ['Muscle Group Summary', 'Region', 'Joint / Area', 'Side', 'MMT Grade'],
-          mmtRows.map((r) => [
-            valOrDash(r.motionMuscleGroup || r.muscleGroup),
-            valOrDash(r.region),
-            valOrDash(r.jointArea),
-            valOrDash(r.side),
-            valOrDash(r.grade),
-          ])
-        );
+        if (mmtRows.length) {
+          y = renderDataTable(
+            doc,
+            y,
+            ['Muscle Group Summary', 'Region', 'Joint / Area', 'Side', 'MMT Grade'],
+            mmtRows.map((r) => [
+              valOrDash(r.motionMuscleGroup || r.muscleGroup),
+              valOrDash(r.region),
+              valOrDash(r.jointArea),
+              valOrDash(r.side),
+              valOrDash(r.grade),
+            ])
+          );
+        }
+        if (hasAnyData(c.mmtSignificance)) {
+          y = renderKeyValuePairs(doc, y, [['MMT Significance', valOrDash(c.mmtSignificance)]], 1);
+        }
       }
 
       const postural = filterNonEmptyRows(c.posturalAssessment);
-      if (postural.length) {
+      if (postural.length || hasAnyData(c.posturalSignificance)) {
         y = drawSubheading(doc, y, 'O.2.5 · Postural Assessment');
-        y = renderDataTable(
-          doc,
-          y,
-          ['Position', 'Segment', 'Anterior', 'Posterior', 'Lateral'],
-          postural.map((r) => [
-            valOrDash(r.position),
-            valOrDash(r.segment),
-            valOrDash(r.anterior),
-            valOrDash(r.posterior),
-            valOrDash(r.lateral),
-          ])
-        );
+        if (postural.length) {
+          y = renderDataTable(
+            doc,
+            y,
+            ['Position', 'Segment', 'Anterior', 'Posterior', 'Lateral'],
+            postural.map((r) => [
+              valOrDash(r.position),
+              valOrDash(r.segment),
+              valOrDash(r.anterior),
+              valOrDash(r.posterior),
+              valOrDash(r.lateral),
+            ])
+          );
+        }
+        if (hasAnyData(c.posturalSignificance)) {
+          y = renderKeyValuePairs(doc, y, [['Postural Significance', valOrDash(c.posturalSignificance)]], 1);
+        }
       }
 
       const special = filterNonEmptyRows(c.specialTests);
-      if (special.length) {
+      if (special.length || hasAnyData(c.specialTestReference) || hasAnyData(c.specialTestSignificance)) {
         y = drawSubheading(doc, y, 'O.2.6 · Special Tests');
-        y = renderDataTable(
-          doc,
-          y,
-          ['Test', 'Procedure', 'Positive Sign', 'Patient Response', 'Indication'],
-          special.map((r) => [
-            valOrDash(r.test),
-            valOrDash(r.procedure),
-            valOrDash(r.positiveSign),
-            valOrDash(r.patientResponse),
-            valOrDash(r.indication),
-          ])
-        );
+        if (special.length) {
+          y = renderDataTable(
+            doc,
+            y,
+            ['Test', 'Procedure', 'Positive Sign', 'Patient Response', 'Indication'],
+            special.map((r) => [
+              valOrDash(r.test),
+              valOrDash(r.procedure),
+              valOrDash(r.positiveSign),
+              valOrDash(r.patientResponse),
+              valOrDash(r.indication),
+            ])
+          );
+        }
+        y = renderKeyValuePairs(doc, y, [
+          ['Approved Reference', valOrDash(c.specialTestReference)],
+          ['Significance', valOrDash(c.specialTestSignificance)],
+        ], 1);
       }
 
       const painScale = c.painScaleAssessment ?? {};
@@ -743,6 +766,7 @@ export function exportPatientRecordToPdf(
           ['Location', valOrDash(painScale.location)],
           ['Score', valOrDash(painScale.score)],
           ['Reference', valOrDash(painScale.reference)],
+          ['Additional Findings', valOrDash(painScale.additionalFindings)],
         ]);
       }
 
@@ -763,6 +787,17 @@ export function exportPatientRecordToPdf(
             valOrDash(r.significance),
           ])
         );
+      }
+
+      const additionalCategories = Array.isArray(c.additionalTestCategories) ? c.additionalTestCategories : [];
+      if (additionalCategories.length || hasAnyData(c.additionalTestsNotes)) {
+        y = drawSubheading(doc, y, 'O.2.9 · Additional Tests and Measures');
+        if (additionalCategories.length) {
+          y = renderKeyValuePairs(doc, y, [['Selected Categories', additionalCategories.join(', ')]], 1);
+        }
+        if (hasAnyData(c.additionalTestsNotes)) {
+          y = renderKeyValuePairs(doc, y, [['Additional Findings / Notes', valOrDash(c.additionalTestsNotes)]], 1);
+        }
       }
 
       if (hasAnyData(c.significance)) {
@@ -797,21 +832,26 @@ export function exportPatientRecordToPdf(
         y = renderDataTable(doc, y, ['ICF Category', 'Priority', 'Problem / Finding'], combinedRows);
       }
 
-      const goals = filterNonEmptyRows(c.goals);
-      if (goals.length) {
-        y = drawSubheading(doc, y, 'A.4 · Clinical Goals');
-        y = renderDataTable(
-          doc,
-          y,
-          ['Level', 'Horizon', 'Goal Statement', 'Sessions', 'Measure / Criterion'],
-          goals.map((g) => [
-            valOrDash(g.level),
-            valOrDash(g.horizon),
-            valOrDash(g.goal),
-            valOrDash(g.sessions),
-            valOrDash(g.measure),
-          ])
-        );
+      const goalGroups: [string, any[]][] = [
+        ['A.4.1 · Impairment-Level Goals', filterNonEmptyRows(c.impairmentGoals)],
+        ['A.4.2 · Activity-Level Goals', filterNonEmptyRows(c.activityGoals)],
+        ['A.4.3 · Participation-Level Goals', filterNonEmptyRows(c.participationGoals)],
+      ];
+      for (const [title, goals] of goalGroups) {
+        if (goals.length) {
+          y = drawSubheading(doc, y, title);
+          y = renderDataTable(
+            doc,
+            y,
+            ['Horizon', 'Goal Statement', 'Sessions', 'Measure / Criterion'],
+            goals.map((g) => [
+              valOrDash(g.horizon),
+              valOrDash(g.goal),
+              valOrDash(g.sessions),
+              valOrDash(g.measure),
+            ])
+          );
+        }
       }
     }
 
@@ -916,8 +956,11 @@ export function exportPatientRecordToPdf(
       'observation',
       'palpation',
       'rom',
+      'romSignificance',
       'mmt',
+      'mmtSignificance',
       'posturalAssessment',
+      'posturalSignificance',
       'specialTests',
       'painScaleAssessment',
       'outcomeMeasures',

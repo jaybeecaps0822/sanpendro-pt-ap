@@ -43,8 +43,9 @@ authRouter.post('/refresh', refreshLimiter, asyncHandler(async (req: any, res: a
 }));
 
 authRouter.post('/logout', asyncHandler(async (req: any, res: any) => {
-  res.json(await authService.logout(readRefreshCookie(req.headers.cookie) ?? req.body?.refreshToken, ctx(req)));
+  const result = await authService.logout(readRefreshCookie(req.headers.cookie) ?? req.body?.refreshToken, ctx(req));
   clearRefreshCookie(res);
+  res.json(result);
 }));
 
 authRouter.get('/me', requireAuth, asyncHandler(async (req: AuthedRequest, res: any) => {

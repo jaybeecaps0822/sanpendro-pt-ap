@@ -8,10 +8,19 @@ describe('SOAP content contracts', () => {
     expect(parsed.familyHealthHx[0].patient).toBe('−');
     expect(subjectiveContentSchema.safeParse({ hpi: { nprs: 11 } }).success).toBe(false);
   });
-  it('accepts objective structured findings and calculates no clinical interpretation', () => {
-    const parsed = objectiveContentSchema.parse({ vitals: [{ parameter: 'BP', value: '120/80', site: 'arm', method: 'manual', position: 'sitting' }], rom: [{ motion: 'knee flexion', arom: 120 }] });
+  it('accepts objective structured findings and keeps ROM, MMT, and postural significance separate', () => {
+    const parsed = objectiveContentSchema.parse({
+      vitals: [{ parameter: 'BP', value: '120/80', site: 'arm', method: 'manual', position: 'sitting' }],
+      rom: [{ motion: 'knee flexion', arom: 120 }],
+      romSignificance: 'Limited knee flexion',
+      mmtSignificance: 'Quadriceps weakness',
+      posturalSignificance: 'Antalgic shift',
+    });
     expect(parsed.vitals).toHaveLength(1);
     expect(parsed.significance).toBe('');
+    expect(parsed.romSignificance).toBe('Limited knee flexion');
+    expect(parsed.mmtSignificance).toBe('Quadriceps weakness');
+    expect(parsed.posturalSignificance).toBe('Antalgic shift');
   });
   it('enforces the kit session limits for student-authored goals', () => {
     expect(assessmentContentSchema.safeParse({ goals: [{ horizon: 'STG', sessions: 4 }] }).success).toBe(true);
