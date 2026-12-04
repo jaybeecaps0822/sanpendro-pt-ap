@@ -15,7 +15,7 @@ export function Welcome() {
   return <div className="min-h-screen bg-apex-navy text-white md:grid md:place-items-center md:p-8">
     <div className="relative mx-auto flex min-h-screen w-full max-w-[1440px] flex-col overflow-hidden md:min-h-[min(820px,92vh)] md:flex-row md:rounded-[2.5rem] md:shadow-2xl">
       <section className="relative flex min-h-[60vh] flex-1 flex-col items-center justify-center overflow-hidden bg-white px-6 pb-12 pt-8 text-center text-apex-navy md:min-h-0 md:rounded-r-[48%_30%] md:px-12">
-        <img src={spcLogo} alt="San Pedro College" className="absolute right-6 top-6 h-10 w-10 object-contain md:right-12 md:top-10 md:h-12 md:w-12" />
+        <img src={spcLogo} alt="San Pedro College" className="absolute left-6 top-6 h-10 w-10 object-contain md:left-12 md:top-10 md:h-12 md:w-12" />
         <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent via-apex-teal to-apex-blue md:hidden" />
         <div className="relative z-10"><div className="font-display text-6xl font-bold tracking-tight text-apex-navy sm:text-7xl">apex<span className="text-apex-teal">!</span></div><p className="mx-auto mt-5 max-w-sm font-display text-xl font-semibold leading-snug sm:text-2xl">Assess. Document. Progress!</p><p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-500">Standardized Physical Therapy Examination &amp; Documentation</p></div>
         <img src={mascot} alt="APEX wheelchair mascot" className="relative z-10 mt-7 h-48 w-48 object-contain drop-shadow-xl sm:h-56 sm:w-56 md:mt-10 md:h-64 md:w-64" />

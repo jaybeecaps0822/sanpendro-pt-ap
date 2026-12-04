@@ -21,7 +21,14 @@ import { errorHandler, notFound } from './middleware/error';
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet({ contentSecurityPolicy: false, xFrameOptions: false }));
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      xFrameOptions: false,
+      crossOriginResourcePolicy: false,
+      crossOriginOpenerPolicy: false,
+    }),
+  );
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(morgan(process.env.NODE_ENV !== 'production' ? 'dev' : 'combined'));
@@ -47,8 +54,21 @@ export function createApp() {
   ].find((dir) => fs.existsSync(path.join(dir, 'index.html')));
 
   if (webDistDir) {
-    app.use(express.static(webDistDir));
-    app.get('*', (_req, res) => {
+    app.use(
+      express.static(webDistDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-store');
+          }
+        },
+      }),
+    );
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/assets/')) {
+        res.status(404).end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
       res.sendFile(path.join(webDistDir, 'index.html'));
     });
   } else {

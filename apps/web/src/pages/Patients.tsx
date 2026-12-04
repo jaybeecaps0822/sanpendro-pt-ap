@@ -880,7 +880,7 @@ function NewPatientWizard() {
           type="button"
           onClick={saveAsDraftAndExit}
           disabled={busy || draftLoading}
-          className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[10px] font-bold text-white transition hover:bg-white/20 disabled:opacity-50"
+          className="rounded-full border border-apex-teal/50 bg-apex-blue/60 px-4 py-2 text-[10px] font-bold text-white shadow-sm transition hover:bg-apex-teal/30 disabled:opacity-50"
         >
           Save as Draft
         </button>
@@ -911,14 +911,13 @@ function NewPatientWizard() {
         )}
       </div>
 
-      {/* Direct Click Step Navigation — always retains numeric indicator + title */}
+      {/* Direct Click Step Navigation */}
       <nav
         aria-label="Documentation sections"
         className="flex items-stretch gap-1.5 overflow-x-auto rounded-2xl bg-white p-2.5 shadow-sm"
       >
         {STEP_NAMES.map((label, i) => {
           const stepNumber = i + 1;
-          const numStr = String(stepNumber).padStart(2, '0');
           const active = step === stepNumber;
           return (
             <button
@@ -932,15 +931,8 @@ function NewPatientWizard() {
                   : 'text-apex-blue hover:bg-apex-wash'
               }`}
             >
-              <span
-                className={`grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold ${
-                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-apex-navy'
-                }`}
-              >
-                {numStr}
-              </span>
               <span className="text-[9px] font-bold leading-tight">
-                {numStr} {label}
+                {label}
               </span>
             </button>
           );
@@ -949,10 +941,9 @@ function NewPatientWizard() {
 
       <section className="apex-card p-5 sm:p-7">
         <div className="flex items-center gap-3">
-          <span className="section-number">{String(step).padStart(2, '0')}</span>
           <div>
             <h3 className="font-display text-xl font-semibold text-apex-navy">
-              {String(step).padStart(2, '0')} {STEP_NAMES[step - 1]}
+              {STEP_NAMES[step - 1]}
             </h3>
             <p className="text-[10px] text-slate-500">
               {step === 1

@@ -40,8 +40,8 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-[#1E1E1E] text-white lg:flex">
-      <aside className="hidden min-h-screen w-[274px] shrink-0 flex-col rounded-r-[2.5rem] bg-apex-navy px-5 py-7 text-white shadow-xl lg:flex">
+    <div className="min-h-screen bg-gradient-to-br from-apex-navy via-[#063659] to-apex-blue text-white lg:flex">
+      <aside className="hidden min-h-screen w-[274px] shrink-0 flex-col rounded-r-[2.5rem] bg-apex-navy px-5 py-7 text-white shadow-xl lg:flex lg:border-r lg:border-white/10">
         <div className="px-2"><Brand light /></div>
         <div className="mt-8 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-white/45">Workspace</div>
         <nav className="mt-3 flex flex-col gap-2">

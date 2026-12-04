@@ -21,7 +21,7 @@ html, body, #root {
 
 body {
   font-family: 'Century Gothic', Futura, 'Avenir Next', sans-serif;
-  background: #1E1E1E;
+  background: var(--apex-navy);
   color: var(--apex-navy);
   -webkit-font-smoothing: antialiased;
 }

@@ -181,7 +181,7 @@ export function AssessmentProgressRing({
       <div
         className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2 transition ${
           isDark
-            ? 'border-white/15 bg-white/10 text-white'
+            ? 'border-apex-teal/35 bg-apex-navy/65 text-white shadow-sm'
             : 'border-slate-200 bg-white text-apex-navy shadow-sm'
         }`}
       >
