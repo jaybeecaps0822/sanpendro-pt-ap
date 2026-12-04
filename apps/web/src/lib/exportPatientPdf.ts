@@ -538,7 +538,9 @@ export function exportPatientRecordToPdf(
 
     if (sec.key === 'OBJECTIVE') {
       const sr = c.systemsReview ?? {};
-      const vitals = filterNonEmptyRows(c.vitals);
+      const vitals = filterNonEmptyRows(c.vitals).filter((vt) =>
+        Object.entries(vt).some(([k, val]) => k !== 'id' && k !== 'parameter' && hasAnyData(val))
+      );
 
       if (hasAnyData(sr) || vitals.length) {
         y = drawSubheading(doc, y, 'O.1 · Systems Review & Vital Signs');
@@ -962,8 +964,12 @@ export function exportPatientRecordToPdf(
       'posturalAssessment',
       'posturalSignificance',
       'specialTests',
+      'specialTestReference',
+      'specialTestSignificance',
       'painScaleAssessment',
       'outcomeMeasures',
+      'additionalTestCategories',
+      'additionalTestsNotes',
       'significance',
       'diagnosis',
       'prognosis',
@@ -971,6 +977,9 @@ export function exportPatientRecordToPdf(
       'activityLimitations',
       'participationRestrictions',
       'goals',
+      'impairmentGoals',
+      'activityGoals',
+      'participationGoals',
       'frequency',
       'duration',
       'plannedSessions',

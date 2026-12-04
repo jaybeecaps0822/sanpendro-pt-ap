@@ -126,7 +126,12 @@ function countMeaningfulFields(sectionContent: unknown): number {
 }
 
 export function Patients() {
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialQ = searchParams.get('q') ?? '';
+  const [search, setSearch] = useState(initialQ);
+  useEffect(() => {
+    setSearch(searchParams.get('q') ?? '');
+  }, [searchParams]);
   const [filterBy, setFilterBy] = useState<SearchField>('all');
   const [sortBy, setSortBy] = useState<SortField>('visitDate');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -1569,7 +1574,14 @@ export function PatientDetailPage() {
                     <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
                       <button
                         type="button"
-                        onClick={() => setEditing(null)}
+                        onClick={() => {
+                          setContent((prev) => {
+                            const next = { ...prev };
+                            delete next[note.id];
+                            return next;
+                          });
+                          setEditing(null);
+                        }}
                         className="apex-btn-ghost px-4 py-2 text-[10px]"
                       >
                         Cancel
@@ -1707,9 +1719,14 @@ function NoteSummary({ value }: { value: any }) {
   const render = (obj: any): any => {
     if (obj === null || obj === undefined || obj === '') return null;
     if (Array.isArray(obj)) {
-      const rows = obj.filter((row: any) =>
-        Object.values(row ?? {}).some((x: any) => x !== '' && x !== null && x !== undefined),
-      );
+      const rows = obj.filter((row: any) => {
+        if (!row || typeof row !== 'object') return false;
+        const entries = Object.entries(row).filter(([k]) => k !== 'id');
+        if ('parameter' in row && entries.every(([k, x]) => k === 'parameter' || x === '' || x === null || x === undefined)) {
+          return false;
+        }
+        return entries.some(([, x]) => x !== '' && x !== null && x !== undefined);
+      });
       if (!rows.length) return null;
       const cols = [
         ...new Set(

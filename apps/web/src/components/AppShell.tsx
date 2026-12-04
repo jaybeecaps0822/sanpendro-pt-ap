@@ -2,7 +2,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Brand } from './Brand';
 import { Icon } from './Icons';
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api';
 import { ProfileModal } from './ProfileModal';
 
 const links = [
@@ -12,18 +13,31 @@ const links = [
   { to: '/notifications', label: 'Notifications', icon: 'bell' },
 ];
 
+import { useState } from 'react';
 export function AppShell() {
   const { user, signOut, setUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState('');
   const nav = useNavigate();
   const location = useLocation();
   const ci = user?.role === 'CLINICAL_INSTRUCTOR';
+  const notificationsQ = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api<{ id: string; readAt: string | null }[]>('/notifications'),
+    enabled: Boolean(user),
+  });
+  const unreadCount = (notificationsQ.data ?? []).filter((n) => !n.readAt).length;
   const navLinks = ci
     ? [...links, { to: '/reviews', label: 'Documentation Review', icon: 'file' }, { to: '/calendar', label: 'Task Calendar', icon: 'calendar' }]
     : [...links, { to: '/calendar', label: 'Task Calendar', icon: 'calendar' }];
   const title = navLinks.find((l) => location.pathname.startsWith(l.to))?.label ?? 'APEX';
   const doLogout = async () => { await signOut(); nav('/'); };
+  const submitQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = quickSearch.trim();
+    nav(term ? `/patients?q=${encodeURIComponent(term)}` : '/patients');
+  };
 
   return (
     <div className="min-h-screen bg-[#1E1E1E] text-white lg:flex">
@@ -43,9 +57,9 @@ export function AppShell() {
             >
               <Icon name={l.icon} />
               {l.label}
-              {l.to === '/notifications' && (
+              {l.to === '/notifications' && unreadCount > 0 && (
                 <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-apex-teal px-1 text-[10px] text-white">
-                  2
+                  {unreadCount}
                 </span>
               )}
             </NavLink>
@@ -108,7 +122,7 @@ export function AppShell() {
           </button>
           <button aria-label="Notifications" onClick={() => nav('/notifications')} className="relative rounded-full p-2">
             <Icon name="bell" />
-            <i className="absolute right-1 top-1 h-2 w-2 rounded-full bg-apex-teal" />
+            {unreadCount > 0 && <i className="absolute right-1 top-1 h-2 w-2 rounded-full bg-apex-teal" />}
           </button>
           <button aria-label="Open menu" onClick={() => setOpen(!open)} className="rounded-full p-2">
             <Icon name={open ? 'close' : 'menu'} />
@@ -173,20 +187,23 @@ export function AppShell() {
               <h1 className="mt-1 font-display text-3xl font-semibold text-white">{title}</h1>
             </div>
             <div className="flex items-center gap-3">
-              <div className="relative">
+              <form onSubmit={submitQuickSearch} className="relative">
                 <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-apex-blue/60" />
                 <input
+                  aria-label="Search patients"
                   className="w-56 rounded-full border-0 bg-white py-2.5 pl-9 pr-4 text-xs text-apex-navy outline-none ring-1 ring-slate-200 focus:ring-apex-teal"
-                  placeholder="Search patients, tasks…"
+                  placeholder="Search patients by name or ID…"
+                  value={quickSearch}
+                  onChange={(e) => setQuickSearch(e.target.value)}
                 />
-              </div>
+              </form>
               <button
                 onClick={() => nav('/notifications')}
                 aria-label="Notifications"
                 className="relative rounded-full bg-white p-2.5 text-apex-navy shadow-sm"
               >
                 <Icon name="bell" size={17} />
-                <i className="absolute right-2 top-2 h-2 w-2 rounded-full bg-apex-teal" />
+                {unreadCount > 0 && <i className="absolute right-2 top-2 h-2 w-2 rounded-full bg-apex-teal" />}
               </button>
               <button
                 type="button"

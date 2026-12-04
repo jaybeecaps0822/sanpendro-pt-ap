@@ -21,7 +21,7 @@ import { errorHandler, notFound } from './middleware/error';
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet({ contentSecurityPolicy: false }));
+  app.use(helmet({ contentSecurityPolicy: false, xFrameOptions: false }));
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(morgan(process.env.NODE_ENV !== 'production' ? 'dev' : 'combined'));

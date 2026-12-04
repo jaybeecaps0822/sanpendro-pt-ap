@@ -587,7 +587,14 @@ export const objectiveContentSchema = z.object({
   palpation: z.object({ temperature: textValue, spasm: textValue, tenderness: textValue, edema: textValue, notes: textValue }).passthrough().default({}),
   vitals: rowArray, rom: rowArray, romSignificance: textValue, mmt: rowArray, mmtSignificance: textValue, posturalAssessment: rowArray, posturalSignificance: textValue, specialTests: rowArray, painScaleAssessment: z.object({ scale: textValue, location: textValue, score: textValue, reference: textValue }).passthrough().default({}), outcomeMeasures: rowArray, expandedLibrary: z.record(z.any()).optional(), significance: textValue,
 }).passthrough();
-export const assessmentContentSchema = z.object({ diagnosis: textValue, prognosis: textValue, impairments: rowArray, activityLimitations: rowArray, participationRestrictions: rowArray, goals: rowArray.superRefine((rows, ctx) => { rows.forEach((row, index) => { const sessions = Number(row.sessions); if (row.horizon === 'STG' && sessions > 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'STG must be within 4 sessions or fewer' }); if (row.horizon === 'LTG' && sessions > 8) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'LTG must be within 8 sessions or fewer' }); }); }) }).passthrough();
+const goalArray = rowArray.superRefine((rows, ctx) => {
+  rows.forEach((row, index) => {
+    const sessions = Number(row.sessions);
+    if (row.horizon === 'STG' && sessions > 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'STG must be within 4 sessions or fewer' });
+    if (row.horizon === 'LTG' && sessions > 8) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'LTG must be within 8 sessions or fewer' });
+  });
+});
+export const assessmentContentSchema = z.object({ diagnosis: textValue, prognosis: textValue, impairments: rowArray, activityLimitations: rowArray, participationRestrictions: rowArray, goals: goalArray, impairmentGoals: goalArray, activityGoals: goalArray, participationGoals: goalArray }).passthrough();
 export const planContentSchema = z.object({ frequency: textValue, duration: textValue, plannedSessions: z.union([z.number().int().min(1).max(999), z.literal(''), z.undefined()]), notes: textValue, interventions: rowArray, homeExerciseProgram: rowArray, education: rowArray, recommendations: rowArray }).passthrough();
 export const SOAP_CONTENT_SCHEMAS = { SUBJECTIVE: subjectiveContentSchema, OBJECTIVE: objectiveContentSchema, ASSESSMENT: assessmentContentSchema, PLAN: planContentSchema } as const;
 export type SubjectiveContent = z.infer<typeof subjectiveContentSchema>;

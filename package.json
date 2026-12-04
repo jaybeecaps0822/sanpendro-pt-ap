@@ -23,5 +23,8 @@
   "dependencies": {
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

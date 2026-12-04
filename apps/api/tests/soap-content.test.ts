@@ -26,6 +26,9 @@ describe('SOAP content contracts', () => {
     expect(assessmentContentSchema.safeParse({ goals: [{ horizon: 'STG', sessions: 4 }] }).success).toBe(true);
     expect(assessmentContentSchema.safeParse({ goals: [{ horizon: 'STG', sessions: 5 }] }).success).toBe(false);
     expect(assessmentContentSchema.safeParse({ goals: [{ horizon: 'LTG', sessions: 9 }] }).success).toBe(false);
+    expect(assessmentContentSchema.safeParse({ impairmentGoals: [{ horizon: 'STG', sessions: 5 }] }).success).toBe(false);
+    expect(assessmentContentSchema.safeParse({ activityGoals: [{ horizon: 'LTG', sessions: 9 }] }).success).toBe(false);
+    expect(assessmentContentSchema.safeParse({ participationGoals: [{ horizon: 'STG', sessions: 4 }] }).success).toBe(true);
   });
   it('accepts structured plan tables without manufacturing content', () => {
     const parsed=planContentSchema.parse({ interventions: [{ interventionName: 'Student-entered intervention' }], plannedSessions: 8 });

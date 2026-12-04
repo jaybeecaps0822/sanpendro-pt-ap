@@ -471,10 +471,10 @@ export function createMockPrisma() {
             return false;
           }
         }
-        if ('gt' in cond && !(val instanceof Date ? val.getTime() > new Date(cond.gt).getTime() : val > cond.gt)) return false;
-        if ('gte' in cond && !(val instanceof Date ? val.getTime() >= new Date(cond.gte).getTime() : val >= cond.gte)) return false;
-        if ('lt' in cond && !(val instanceof Date ? val.getTime() < new Date(cond.lt).getTime() : val < cond.lt)) return false;
-        if ('lte' in cond && !(val instanceof Date ? val.getTime() <= new Date(cond.lte).getTime() : val <= cond.lte)) return false;
+        if ('gt' in cond && (val == null || !(val instanceof Date ? val.getTime() > new Date(cond.gt).getTime() : val > cond.gt))) return false;
+        if ('gte' in cond && (val == null || !(val instanceof Date ? val.getTime() >= new Date(cond.gte).getTime() : val >= cond.gte))) return false;
+        if ('lt' in cond && (val == null || !(val instanceof Date ? val.getTime() < new Date(cond.lt).getTime() : val < cond.lt))) return false;
+        if ('lte' in cond && (val == null || !(val instanceof Date ? val.getTime() <= new Date(cond.lte).getTime() : val <= cond.lte))) return false;
       } else {
         if (val !== cond) return false;
       }

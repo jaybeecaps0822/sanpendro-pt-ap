@@ -605,7 +605,11 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       const byParam = new Map(existingVitals.map((x) => [x.parameter, x]));
       const cur = { ...(byParam.get(param) ?? { parameter: param }), [fieldKey]: val };
       byParam.set(param, cur);
-      const ordered = VITAL_ORDER.map((p) => byParam.get(p) ?? { parameter: p });
+      const ordered = VITAL_ORDER.map((p) => byParam.get(p)).filter(
+        (row): row is Record<string, any> =>
+          Boolean(row) &&
+          Object.entries(row).some(([k, v]) => k !== 'id' && k !== 'parameter' && v !== '' && v !== null && v !== undefined)
+      );
       set('vitals', ordered);
     };
 

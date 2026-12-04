@@ -199,7 +199,7 @@ export async function updateProfile(userId: string, input: {
     data: {
       firstName,
       middleName,
-      lastName: lastName || user.lastName,
+      lastName,
       email: input.email,
       studentFacultyId: input.studentFacultyId ?? null,
       age: input.age === '' || input.age === undefined ? null : input.age,
@@ -210,8 +210,5 @@ export async function updateProfile(userId: string, input: {
   });
 
   await audit({ userId, action: 'AUTH_PROFILE_UPDATE', entity: 'User', entityId: userId, after: { email: updated.email } });
-  return {
-    ...publicUser(updated),
-    fullName: input.fullName.trim(),
-  };
+  return publicUser(updated);
 }

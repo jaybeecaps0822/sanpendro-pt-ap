@@ -216,6 +216,7 @@ export function ProfileModal({
               type="number"
               min={0}
               max={130}
+              step={1}
               className="apex-input"
               value={age}
               onChange={(e) => setAge(e.target.value)}
