@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { assessmentContentSchema, objectiveContentSchema, planContentSchema, subjectiveContentSchema } from '@apex/shared';
 
 describe('SOAP content contracts', () => {
-  it('defaults the kit family history conditions and requires explicit plus/minus values', () => {
+  it('defaults the kit family history conditions and accepts paragraph family history text', () => {
     const parsed = subjectiveContentSchema.parse({});
+    if (!Array.isArray(parsed.familyHealthHx)) {
+      throw new Error('Expected default familyHealthHx to be an array');
+    }
     expect(parsed.familyHealthHx.map((row) => row.condition)).toEqual(['Hypertension','Diabetes Mellitus','Osteoarthritis','Rheumatoid Arthritis']);
     expect(parsed.familyHealthHx[0].patient).toBe('−');
+    expect(subjectiveContentSchema.safeParse({ familyHealthHx: { text: 'Paternal hypertension.' } }).success).toBe(true);
+    expect(subjectiveContentSchema.safeParse({ familyHealthHx: 'Maternal osteoarthritis.' }).success).toBe(true);
     expect(subjectiveContentSchema.safeParse({ hpi: { nprs: 11 } }).success).toBe(false);
   });
   it('accepts objective structured findings and keeps ROM, MMT, and postural significance separate', () => {

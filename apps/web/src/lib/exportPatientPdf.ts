@@ -451,24 +451,36 @@ export function exportPatientRecordToPdf(
         }
       }
 
-      const fhxRows = filterNonEmptyRows(c.familyHealthHx);
-      if (fhxRows.length || hasAnyData(c.familyHxSignificance)) {
+      const fhxRaw = c.familyHealthHx;
+      const fhxParagraph =
+        typeof fhxRaw === 'string'
+          ? fhxRaw
+          : fhxRaw && typeof fhxRaw === 'object' && !Array.isArray(fhxRaw)
+            ? fhxRaw.text ?? Object.values(fhxRaw).filter(Boolean).join(' ')
+            : '';
+      if (hasAnyData(fhxParagraph)) {
         y = drawSubheading(doc, y, 'S.9 · Family Health History');
-        if (fhxRows.length) {
-          y = renderDataTable(
-            doc,
-            y,
-            ['Condition', 'Patient', 'Paternal', 'Maternal'],
-            fhxRows.map((r) => [
-              valOrDash(r.condition),
-              valOrDash(r.patient),
-              valOrDash(r.paternal),
-              valOrDash(r.maternal),
-            ])
-          );
-        }
-        if (hasAnyData(c.familyHxSignificance)) {
-          y = renderKeyValuePairs(doc, y, [['Significance', valOrDash(c.familyHxSignificance)]], 1);
+        y = renderKeyValuePairs(doc, y, [['Family Health History', valOrDash(fhxParagraph)]], 1);
+      } else {
+        const fhxRows = filterNonEmptyRows(fhxRaw);
+        if (fhxRows.length || hasAnyData(c.familyHxSignificance)) {
+          y = drawSubheading(doc, y, 'S.9 · Family Health History');
+          if (fhxRows.length) {
+            y = renderDataTable(
+              doc,
+              y,
+              ['Condition', 'Patient', 'Paternal', 'Maternal'],
+              fhxRows.map((r) => [
+                valOrDash(r.condition),
+                valOrDash(r.patient),
+                valOrDash(r.paternal),
+                valOrDash(r.maternal),
+              ])
+            );
+          }
+          if (hasAnyData(c.familyHxSignificance)) {
+            y = renderKeyValuePairs(doc, y, [['Significance', valOrDash(c.familyHxSignificance)]], 1);
+          }
         }
       }
 

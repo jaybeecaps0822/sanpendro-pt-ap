@@ -58,7 +58,6 @@ export function computeAssessmentProgress(
   const p = notes.PLAN ?? {};
 
   const cc = s.chiefComplaint ?? {};
-  const hpi = s.hpi ?? {};
   const sr = o.systemsReview ?? {};
   const obs = o.observation ?? {};
   const palp = o.palpation ?? {};
@@ -70,9 +69,18 @@ export function computeAssessmentProgress(
     ['Date of Evaluation', isFilled(demographics.dateOfEvaluation)],
   ]);
 
+  const hpiFilled =
+    typeof s.hpi === 'string'
+      ? isFilled(s.hpi)
+      : Boolean(
+          s.hpi &&
+            typeof s.hpi === 'object' &&
+            Object.entries(s.hpi).some(([k, val]) => k !== 'id' && isFilled(val)),
+        );
+
   const subRes = evalChecks([
     ['Chief Complaint', isFilled(cc.text)],
-    ['History of Present Illness', isFilled(hpi.text) || isFilled(hpi.onset)],
+    ['History of Present Illness', hpiFilled],
     ['Patient Goals', isFilled(s.patientGoals)],
     ['Prior Level of Function', isFilled(s.priorLevelFunction)],
     ['Current Level of Function', isFilled(s.currentLevelFunction)],

@@ -573,10 +573,16 @@ const rowText = z.object({ id: z.string().optional() }).catchall(z.union([z.stri
 const rowArray = z.array(rowText).max(250).default([]);
 export const subjectiveContentSchema = z.object({
   chiefComplaint: z.object({ text: textValue, verbatim: textValue, notes: textValue }).default({}),
-  hpi: z.object({ onset: textValue, mechanism: textValue, location: textValue, duration: textValue, frequency: textValue, character: textValue, aggravating: textValue, relieving: textValue, nprs: z.union([z.number().min(0).max(10), z.literal(''), z.undefined()]), irritability: textValue, chronological: textValue, previousConsultations: textValue, previousTreatments: textValue, additional: textValue }).passthrough().default({}),
+  hpi: z.object({ text: textValue, onset: textValue, mechanism: textValue, location: textValue, duration: textValue, frequency: textValue, character: textValue, aggravating: textValue, relieving: textValue, nprs: z.union([z.number().min(0).max(10), z.literal(''), z.undefined()]), irritability: textValue, chronological: textValue, previousConsultations: textValue, previousTreatments: textValue, additional: textValue }).passthrough().default({}),
   patientGoals: textValue, priorLevelFunction: textValue, currentLevelFunction: textValue,
   socialHistory: textValue, employmentStatus: textValue, generalHealthStatus: textValue,
-  familyHealthHx: z.array(rowText).max(250).default(SEED_FAMILY_CONDITIONS.map((condition) => ({ condition, patient: '−', paternal: '−', maternal: '−' }))), familyHxSignificance: textValue,
+  familyHealthHx: z
+    .union([
+      z.array(rowText).max(250),
+      z.object({ text: textValue }).passthrough(),
+      z.string().max(5000),
+    ])
+    .default(SEED_FAMILY_CONDITIONS.map((condition) => ({ condition, patient: '−', paternal: '−', maternal: '−' }))), familyHxSignificance: textValue,
   livingEnvironment: z.object({ residenceType: textValue, layout: textValue, stairs: textValue, accessibility: textValue, barriers: textValue, notes: textValue }).passthrough().default({}),
   socialHealthHabits: z.object({ smoking: textValue, alcohol: textValue, diet: textValue, physicalActivity: textValue, notes: textValue }).passthrough().default({}),
   medications: rowArray, pastMedicalSurgicalHistory: rowArray, otherAncillaryProcedures: rowArray,

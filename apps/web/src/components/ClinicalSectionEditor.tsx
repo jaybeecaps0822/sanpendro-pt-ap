@@ -3,12 +3,6 @@ import { Icon } from './Icons';
 import {
   MMT_GRADES,
   MMT_GRADE_OPTIONS,
-  SEED_FAMILY_CONDITIONS,
-  ONSET_OPTIONS,
-  MECHANISM_OPTIONS,
-  FREQUENCY_OPTIONS,
-  CHARACTER_OPTIONS,
-  IRRITABILITY_OPTIONS,
   SIDE_OPTIONS,
   SYSTEM_STATUS_OPTIONS,
   BP_SITE_OPTIONS,
@@ -349,21 +343,55 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     );
   };
 
-  const paragraphField = (root: string, placeholder: string, rows = 5) => {
+  const formatLegacyArray = (items: unknown[]): string =>
+    items
+      .map((item) => {
+        if (typeof item === 'string') return item.trim();
+        if (!item || typeof item !== 'object') return '';
+        const row = item as Record<string, unknown>;
+        if ('condition' in row && ('patient' in row || 'paternal' in row || 'maternal' in row)) {
+          const flags = [
+            row.patient === '+' ? 'Patient: +' : null,
+            row.paternal === '+' ? 'Paternal: +' : null,
+            row.maternal === '+' ? 'Maternal: +' : null,
+          ].filter(Boolean);
+          const extra = typeof row.notes === 'string' ? row.notes.trim() : '';
+          if (!flags.length && !extra) return '';
+          const condition = String(row.condition ?? '').trim();
+          return [condition, flags.length ? `(${flags.join(', ')})` : '', extra].filter(Boolean).join(' ');
+        }
+        return Object.entries(row)
+          .filter(([k, val]) => k !== 'id' && val !== '' && val !== null && val !== undefined)
+          .map(([, val]) => String(val))
+          .join(' ');
+      })
+      .filter(Boolean)
+      .join('\n');
+
+  const paragraphField = (root: string, placeholder: string, rows = 5, legacyExtraKey?: string) => {
     const obj = v[root];
-    const legacyText =
-      typeof obj === 'string'
-        ? obj
-        : obj && typeof obj === 'object'
-          ? Object.values(obj)
-              .filter((value) => value !== '' && value !== null && value !== undefined)
-              .join(' ')
-          : '';
-    const value = typeof obj === 'object' && obj !== null ? String(obj.text ?? legacyText) : legacyText;
+    const legacyExtra =
+      legacyExtraKey && typeof v[legacyExtraKey] === 'string' ? v[legacyExtraKey].trim() : '';
+    let value = '';
+    if (typeof obj === 'string') {
+      value = obj;
+    } else if (Array.isArray(obj)) {
+      value = [formatLegacyArray(obj), legacyExtra].filter(Boolean).join('\n');
+    } else if (obj && typeof obj === 'object') {
+      if (typeof obj.text === 'string') {
+        value = obj.text;
+      } else {
+        value = Object.values(obj)
+          .filter((value) => value !== '' && value !== null && value !== undefined)
+          .join(' ');
+      }
+    } else if (legacyExtra) {
+      value = legacyExtra;
+    }
     return (
       <textarea
         rows={rows}
-        className="apex-input"
+        className="apex-input resize-y"
         value={value}
         placeholder={placeholder}
         onChange={(e) => set(root, { text: e.target.value })}
@@ -508,43 +536,29 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         )}
         {group(
           'S.4 · Prior Level of Function',
-          field('priorLevelFunction', 'Prior level of function', { rows: 3, placeholder: 'Enter clinical findings...' })
+          field('priorLevelFunction', 'Prior level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.5 · Current Level of Function',
-          field('currentLevelFunction', 'Current level of function', { rows: 3, placeholder: 'Enter clinical findings...' })
+          field('currentLevelFunction', 'Current level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.6 · Social History',
-          field('socialHistory', 'Social history', { rows: 3, placeholder: 'Enter clinical findings...' })
+          field('socialHistory', 'Social history', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.7 · Employment Status',
-          field('employmentStatus', 'Employment status', { rows: 3, placeholder: 'Enter clinical findings...' })
+          field('employmentStatus', 'Employment status', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.8 · General Health Status',
           <div className="grid gap-3 sm:grid-cols-2">
-            {field('generalHealthStatus', 'General health status', { rows: 2, placeholder: 'Enter clinical findings...' })}
+            {field('generalHealthStatus', 'General health status', { rows: 2, hideLabel: true, placeholder: 'Enter clinical findings...' })}
           </div>
         )}
         {group(
           'S.9 · Family Health History',
-          <>
-            {table(
-              'familyHealthHx',
-              'Condition × family history',
-              [
-                { key: 'condition', label: 'Condition' },
-                { key: 'patient', label: 'Patient', type: 'select', options: ['+', '−'] },
-                { key: 'paternal', label: 'Paternal', type: 'select', options: ['+', '−'] },
-                { key: 'maternal', label: 'Maternal', type: 'select', options: ['+', '−'] },
-              ],
-              'Select + (present) or − (not reported).',
-              SEED_FAMILY_CONDITIONS.map((condition) => ({ condition, patient: '−', paternal: '−', maternal: '−' }))
-            )}
-            <div className="mt-3">{field('familyHxSignificance', 'Significance', { rows: 2 })}</div>
-          </>
+          paragraphField('familyHealthHx', 'Enter clinical findings...', 5, 'familyHxSignificance')
         )}
         {group(
           'S.10 · Living Environment',
