@@ -43,6 +43,7 @@ type Col = { key: string; label: string; type?: 'text' | 'number' | 'select' | '
 const empty = { SUBJECTIVE: {}, OBJECTIVE: {}, ASSESSMENT: {}, PLAN: {} } as Record<string, any>;
 
 const VITAL_ORDER = ['BP', 'PR', 'RR', 'HR', 'Temperature', 'SpO₂'] as const;
+const OBSERVATION_STATUS_OPTIONS = ['(+)', '(−)', 'Not assessed'] as const;
 
 function parseRomEndpoints(raw: unknown): number[] | undefined {
   const text = String(raw ?? '').trim();
@@ -64,12 +65,16 @@ function isOtherOption(val: string) {
   return val === 'Other' || val === 'Other: Specify' || val === 'Others: Specify';
 }
 
-function classifyBmi(bmi: number): string {
-  if (!bmi) return '';
-  if (bmi < 18.5) return 'Underweight';
-  if (bmi < 25) return 'Normal weight';
-  if (bmi < 30) return 'Overweight';
-  return 'Obese';
+export function classifyBmi(bmi: number): { label: string; range: string } | null {
+  if (!Number.isFinite(bmi) || bmi <= 0) return null;
+  if (bmi < 16) return { label: 'Underweight — Severe thinness', range: '<16.0' };
+  if (bmi < 17) return { label: 'Underweight — Moderate thinness', range: '16.0–<17.0' };
+  if (bmi < 18.5) return { label: 'Underweight — Mild thinness', range: '17.0–<18.5' };
+  if (bmi < 25) return { label: 'Normal', range: '18.5–<25.0' };
+  if (bmi < 30) return { label: 'Overweight', range: '25.0–<30.0' };
+  if (bmi < 35) return { label: 'Obese, Class I', range: '30.0–<35.0' };
+  if (bmi < 40) return { label: 'Obese, Class II', range: '35.0–<40.0' };
+  return { label: 'Obese, Class III', range: '≥40.0' };
 }
 
 function SelectWithSpecify({
@@ -157,7 +162,7 @@ function PlusMinusToggle({
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold text-apex-navy">{label}</span>
         <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5">
-          {(['(+)', '(−)', 'Not assessed'] as const).map((opt) => {
+          {OBSERVATION_STATUS_OPTIONS.map((opt) => {
             const active = value === opt;
             return (
               <button
@@ -307,7 +312,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       if (root === 'systemsReview' && (k === 'heightCm' || k === 'weightKg')) {
         const h = Number(next.heightCm) || 0,
           w = Number(next.weightKg) || 0;
-        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(1)) : '';
+        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(2)) : '';
       }
       set(root, next);
     };
@@ -603,14 +608,15 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       if (k === 'heightCm' || k === 'weightKg') {
         const h = Number(next.heightCm) || 0,
           w = Number(next.weightKg) || 0;
-        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(1)) : '';
+        next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(2)) : '';
       }
       set('systemsReview', next);
     };
     const height = Number(systems.heightCm) || 0,
       weight = Number(systems.weightKg) || 0;
-    const bmi = height && weight ? (weight / (height / 100) ** 2).toFixed(1) : '';
-    const bmiClassification = bmi ? classifyBmi(Number(bmi)) : '';
+    const bmiValue = height && weight ? weight / (height / 100) ** 2 : 0;
+    const bmi = Number.isFinite(bmiValue) && bmiValue > 0 ? bmiValue.toFixed(2) : '';
+    const bmiClassification = classifyBmi(bmiValue);
 
     // Normalize vitals array in exact order with RR at the bottom
     const existingVitals: any[] = Array.isArray(v.vitals) ? v.vitals : [];
@@ -629,6 +635,81 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
 
     const obs = v.observation ?? {};
     const updateObs = (k: string, val: any) => set('observation', { ...obs, [k]: val });
+    const updateObservationStatus = (key: string, val: string) => {
+      const next = { ...obs, [key]: val };
+      if (key === 'scar') next.scarsWounds = '';
+      set('observation', next);
+    };
+    const renderObservationChoice = (label: string, key: string, options: readonly string[]) => (
+      <div key={key} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2.5">
+        <span className="text-[11px] font-bold text-apex-navy">{label}</span>
+        <select
+          aria-label={label}
+          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] text-slate-600"
+          value={obs[key] ?? ''}
+          onChange={(e) => updateObs(key, e.target.value)}
+        >
+          <option value="">Select…</option>
+          {options.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </select>
+      </div>
+    );
+    const renderObservationCard = (label: string, statusKey: string, remarksKey: string) => {
+      const status = statusKey === 'scar' ? obs.scar ?? obs.scarsWounds ?? '' : obs[statusKey] ?? '';
+      return (
+        <div key={statusKey} className="rounded-xl border border-slate-100 bg-white p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-apex-navy">{label}</span>
+            <select
+              aria-label={`${label} status`}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] text-slate-600"
+              value={status}
+              onChange={(e) => updateObservationStatus(statusKey, e.target.value)}
+            >
+              <option value="">Select…</option>
+              {OBSERVATION_STATUS_OPTIONS.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+          <label className="mt-1 block">
+            <span className="apex-label">Remarks</span>
+            <textarea
+              rows={2}
+              className="apex-input resize-y"
+              placeholder="Enter clinical findings"
+              value={obs[remarksKey] ?? ''}
+              onChange={(e) => updateObs(remarksKey, e.target.value)}
+            />
+          </label>
+        </div>
+      );
+    };
+    const posturalFindings: string[] = Array.isArray(obs.posturalFindings)
+      ? obs.posturalFindings.map((finding: unknown) => String(finding ?? ''))
+      : typeof obs.posturalFindings === 'string' && obs.posturalFindings
+        ? [obs.posturalFindings]
+        : [];
+    const visiblePosturalFindings = posturalFindings.length ? posturalFindings : [''];
+    const updatePosturalFinding = (index: number, value: string) => {
+      const next = posturalFindings.length ? [...posturalFindings] : [''];
+      next[index] = value;
+      updateObs('posturalFindings', next);
+    };
+    const addPosturalFinding = () =>
+      updateObs('posturalFindings', [...(posturalFindings.length ? posturalFindings : ['']), '']);
+    const otherFindings: Record<string, any>[] = Array.isArray(obs.otherFindings) ? obs.otherFindings : [];
+    const updateOtherFinding = (index: number, key: string, value: string) => {
+      const next = [...otherFindings];
+      next[index] = { ...next[index], [key]: value };
+      updateObs('otherFindings', next);
+    };
+    const addOtherFinding = () =>
+      updateObs('otherFindings', [...otherFindings, { id: crypto.randomUUID(), finding: '', status: '', remarks: '' }]);
+    const removeOtherFinding = (index: number) =>
+      updateObs('otherFindings', otherFindings.filter((_, rowIndex) => rowIndex !== index));
 
     const palp = v.palpation ?? {};
     const palpComponents: any[] = Array.isArray(palp.components) ? palp.components : [];
@@ -1143,7 +1224,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Height (Ht) & Weight (Wt) directly after Musculoskeletal */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 text-apex-navy">
               <div className="mb-3 text-xs font-bold text-apex-navy">Anthropometric Baseline (Height &amp; Weight)</div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <UnitNumberInput
                   label="Height (Ht)"
                   unit="cm"
@@ -1158,19 +1239,31 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 />
                 <div className="flex flex-col justify-end">
                   <div className="rounded-xl bg-teal-50 px-3 py-2.5 text-[11px] font-bold text-teal-900">
-                    {bmi ? `Calculated BMI: ${bmi} — ${bmiClassification}` : 'Calculated BMI: Enter Ht & Wt'}
+                    <span className="block text-[10px] font-semibold">Calculated BMI</span>
+                    <span>{bmi || 'Enter Ht & Wt'}</span>
+                  </div>
+                </div>
+                <div className="flex flex-col justify-end">
+                  <div className="rounded-xl bg-blue-50 px-3 py-2.5 text-apex-navy">
+                    <span className="block text-[10px] font-semibold">Weight Status Classification</span>
+                    <span className="mt-0.5 block text-[11px] font-bold">
+                      {bmiClassification?.label ?? 'Enter Ht & Wt'}
+                    </span>
+                    <span className="mt-0.5 block text-[9px] text-slate-500">
+                      {bmiClassification ? `BMI ${bmiClassification.range}` : 'Adult BMI categories'}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Neuromuscular immediately after Height & Weight */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-apex-navy">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-apex-navy px-3.5 py-2.5 text-white">
-                <span className="text-xs font-bold tracking-wide text-white">O.1.4 · Neuromuscular System</span>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 text-apex-navy sm:p-3">
+              <div className="mb-2 flex items-center justify-between gap-2 px-2 py-1">
+                <span className="text-xs font-bold text-apex-navy">Neuromuscular</span>
                 <select
                   aria-label="Neuromuscular status"
-                  className="rounded-lg border border-white/25 bg-white px-3 py-1 text-[11px] font-bold text-apex-navy"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-apex-navy"
                   value={systems.neuromuscularStatus ?? ''}
                   onChange={(e) => updateSystem('neuromuscularStatus', e.target.value)}
                 >
@@ -1180,39 +1273,71 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   ))}
                 </select>
               </div>
-              {objectFields(
-                'systemsReview',
-                [
+              <div className="space-y-2">
+                {([
                   ['gait', 'Gait'],
                   ['locomotion', 'Locomotion'],
-                  ['balance', 'Balance', { options: [...SYSTEM_STATUS_OPTIONS] }],
-                  ['motorFunction', 'Motor function', { options: [...SYSTEM_STATUS_OPTIONS] }],
-                  ['motorControl', 'Motor control', { options: [...SYSTEM_STATUS_OPTIONS] }],
-                  ['motorLearning', 'Motor learning', { options: [...SYSTEM_STATUS_OPTIONS] }],
-                ],
-                2
-              )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {group('O.1.5 · Communication', (
-                <textarea rows={2} className="apex-input" value={systems.communication ?? ''} onChange={(e) => updateSystem('communication', e.target.value)} />
-              ))}
-              {group('O.1.6 · Affect', (
-                <textarea rows={2} className="apex-input" value={systems.affect ?? ''} onChange={(e) => updateSystem('affect', e.target.value)} />
-              ))}
-              {group('O.1.7 · Cognition', (
-                <textarea rows={2} className="apex-input" value={systems.cognition ?? ''} onChange={(e) => updateSystem('cognition', e.target.value)} />
-              ))}
-              {group('O.1.8 · Learning Barriers', (
-                <textarea rows={2} className="apex-input" value={systems.learningBarriers ?? ''} onChange={(e) => updateSystem('learningBarriers', e.target.value)} />
-              ))}
-              {group('O.1.9 · Learning Style', (
-                <textarea rows={2} className="apex-input" value={systems.learningStyle ?? ''} onChange={(e) => updateSystem('learningStyle', e.target.value)} />
-              ))}
-              {group('O.1.10 · Education Needs', (
-                <textarea rows={2} className="apex-input" value={systems.educationNeeds ?? ''} onChange={(e) => updateSystem('educationNeeds', e.target.value)} />
-              ))}
+                ] as const).map(([key, label]) => (
+                  <div key={key} className="rounded-xl border border-slate-100 bg-white p-3">
+                    <h4 className="text-[11px] font-bold text-apex-navy">{label}</h4>
+                    <label className="mt-1 block">
+                      <span className="apex-label">Remarks</span>
+                      <textarea
+                        rows={2}
+                        className="apex-input resize-y"
+                        placeholder="Enter clinical findings"
+                        value={systems[key] ?? ''}
+                        onChange={(e) => updateSystem(key, e.target.value)}
+                      />
+                    </label>
+                  </div>
+                ))}
+                {([
+                  ['balance', 'Balance'],
+                  ['motorFunction', 'Motor Function'],
+                  ['motorControl', 'Motor Control'],
+                  ['motorLearning', 'Motor Learning'],
+                ] as const).map(([key, label]) => (
+                  <div key={key} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2.5">
+                    <span className="text-[11px] font-bold text-apex-navy">{label}</span>
+                    <select
+                      aria-label={`${label} status`}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-apex-navy"
+                      value={systems[key] ?? ''}
+                      onChange={(e) => updateSystem(key, e.target.value)}
+                    >
+                      <option value="">Status…</option>
+                      {SYSTEM_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+                <div className="border-t border-slate-200 pt-2">
+                  {([
+                    ['communication', 'Communication'],
+                    ['affect', 'Affect'],
+                    ['cognition', 'Cognition'],
+                    ['learningBarriers', 'Learning Barriers'],
+                    ['learningStyle', 'Learning Style'],
+                    ['educationNeeds', 'Education Needs'],
+                  ] as const).map(([key, label]) => (
+                    <div key={key} className="mb-2 rounded-xl border border-slate-100 bg-white p-3 last:mb-0">
+                      <h4 className="text-[11px] font-bold text-apex-navy">{label}</h4>
+                      <label className="mt-1 block">
+                        <span className="apex-label">Remarks</span>
+                        <textarea
+                          rows={2}
+                          className="apex-input resize-y"
+                          placeholder="Enter clinical findings"
+                          value={systems[key] ?? ''}
+                          onChange={(e) => updateSystem(key, e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -1221,60 +1346,129 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           <h3 className="text-sm font-bold">Test and Measures</h3>
         </div>
 
-        {/* O.2.1 · Observational Inspection with (+) / (-) toggles */}
-        {group(
-          'O.2.1 · Observational Inspection (OI)',
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {objectFields('observation', [
-                ['ambulatoryStatus', 'Ambulation', { options: ['Independent', 'With supervision', 'With assistance', 'Non-ambulatory'] }],
-                ['bodyType', 'Body Type', { options: ['Ectomorph', 'Mesomorph', 'Endomorph', 'Mixed'] }],
-              ])}
+        {/* O.2.1 · Observational Inspection */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-apex-navy">
+          <h3 className="mb-3 px-1 text-xs font-bold text-apex-navy">Observational Inspection (OI)</h3>
+          <div className="space-y-2">
+            {renderObservationChoice('Ambulation', 'ambulatoryStatus', [
+              'Independent',
+              'With supervision',
+              'With assistance',
+              'Non-ambulatory',
+            ])}
+            {renderObservationChoice('Body Type', 'bodyType', ['Ectomorph', 'Mesomorph', 'Endomorph', 'Mixed'])}
+            <div className="rounded-xl border border-slate-100 bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-apex-navy">Postural Deviation</span>
+                <select
+                  aria-label="Postural deviation status"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] text-slate-600"
+                  value={obs.posturalGaitDeviations ?? ''}
+                  onChange={(e) => updateObs('posturalGaitDeviations', e.target.value)}
+                >
+                  <option value="">Select…</option>
+                  {OBSERVATION_STATUS_OPTIONS.map((option) => (
+                    <option key={option}>{option}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="mt-2">
+                <span className="apex-label">Postural findings</span>
+                <div className="space-y-1.5">
+                  {visiblePosturalFindings.map((finding, index) => (
+                    <label key={index} className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-500">{String.fromCharCode(97 + index)}.</span>
+                      <input
+                        aria-label={`Postural finding ${index + 1}`}
+                        className="apex-input"
+                        placeholder="Enter clinical findings"
+                        value={finding}
+                        onChange={(e) => updatePosturalFinding(index, e.target.value)}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="apex-btn-ghost mt-1.5 w-full justify-center px-3 py-1.5 text-[9px]"
+                  onClick={addPosturalFinding}
+                >
+                  <Icon name="plus" size={12} />
+                  Add postural finding
+                </button>
+              </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <PlusMinusToggle
-                label="Postural / Gait Deviations"
-                value={obs.posturalGaitDeviations ?? ''}
-                onChange={(val) => updateObs('posturalGaitDeviations', val)}
-              />
-              <PlusMinusToggle
-                label="Swelling"
-                value={obs.swelling ?? ''}
-                onChange={(val) => updateObs('swelling', val)}
-              />
-              <PlusMinusToggle
-                label="Scars / Wounds"
-                value={obs.scarsWounds ?? ''}
-                onChange={(val) => updateObs('scarsWounds', val)}
-              />
-              <PlusMinusToggle
-                label="Muscle Atrophy"
-                value={obs.atrophy ?? ''}
-                onChange={(val) => updateObs('atrophy', val)}
-              />
-              <PlusMinusToggle
-                label="Assistive Devices"
-                value={obs.assistiveDevices ?? ''}
-                onChange={(val) => updateObs('assistiveDevices', val)}
-              />
-              <PlusMinusToggle
-                label="Orthoses"
-                value={obs.orthoses ?? ''}
-                onChange={(val) => updateObs('orthoses', val)}
-              />
-            </div>
-            <label className="block">
-              <span className="apex-label">Observational Inspection Notes</span>
-              <textarea
-                rows={2}
-                className="apex-input"
-                placeholder="Describe any (+) findings or additional observations…"
-                value={obs.notes ?? ''}
-                onChange={(e) => updateObs('notes', e.target.value)}
-              />
-            </label>
+            {renderObservationCard('Gait Deviation', 'gaitDeviation', 'gaitDeviationRemarks')}
+            {renderObservationCard('Swelling', 'swelling', 'swellingRemarks')}
+            {renderObservationCard('Scar', 'scar', 'scarRemarks')}
+            {renderObservationCard('Wounds', 'wounds', 'woundsRemarks')}
+            {renderObservationCard('Muscle Atrophy', 'atrophy', 'atrophyRemarks')}
+            {renderObservationCard('Assistive Devices', 'assistiveDevices', 'assistiveDevicesRemarks')}
+            {renderObservationCard('Orthosis / Brace', 'orthoses', 'orthosesRemarks')}
+            {otherFindings.map((finding, index) => (
+              <div key={finding.id ?? index} className="rounded-xl border border-slate-100 bg-white p-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    aria-label={`Other observation name ${index + 1}`}
+                    className="apex-input font-bold"
+                    placeholder="Other observational finding"
+                    value={finding.finding ?? ''}
+                    onChange={(e) => updateOtherFinding(index, 'finding', e.target.value)}
+                  />
+                  <select
+                    aria-label={`Other observation ${index + 1} status`}
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] text-slate-600"
+                    value={finding.status ?? ''}
+                    onChange={(e) => updateOtherFinding(index, 'status', e.target.value)}
+                  >
+                    <option value="">Select…</option>
+                    {OBSERVATION_STATUS_OPTIONS.map((option) => (
+                      <option key={option}>{option}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    aria-label={`Remove other observation ${index + 1}`}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    onClick={() => removeOtherFinding(index)}
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                </div>
+                <label className="mt-1 block">
+                  <span className="apex-label">Remarks</span>
+                  <textarea
+                    rows={2}
+                    className="apex-input resize-y"
+                    placeholder="Enter clinical findings"
+                    value={finding.remarks ?? ''}
+                    onChange={(e) => updateOtherFinding(index, 'remarks', e.target.value)}
+                  />
+                </label>
+              </div>
+            ))}
+            {obs.notes && (
+              <label className="block rounded-xl border border-slate-100 bg-white p-3">
+                <span className="apex-label">Observational Inspection Notes</span>
+                <textarea
+                  rows={2}
+                  className="apex-input resize-y"
+                  placeholder="Enter additional observations"
+                  value={obs.notes}
+                  onChange={(e) => updateObs('notes', e.target.value)}
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              className="apex-btn-ghost w-full justify-center px-3 py-1.5 text-[9px]"
+              onClick={addOtherFinding}
+            >
+              <Icon name="plus" size={12} />
+              Add other observational finding
+            </button>
           </div>
-        )}
+        </div>
 
         {/* O.2.2 · Palpation */}
         {group(
@@ -1717,8 +1911,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 type: 'select',
                 options: ['Standing', 'Sitting', 'Supine', 'Prone', 'Side-lying', 'Other (Specify)'],
               },
-              { key: 'positionSpecify', label: 'Specify Position' },
-              { key: 'segment', label: 'Segment' },
               { key: 'anterior', label: 'Anterior' },
               { key: 'posterior', label: 'Posterior' },
               { key: 'lateral', label: 'Lateral' },

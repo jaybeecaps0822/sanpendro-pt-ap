@@ -91,11 +91,23 @@ export function computeAssessmentProgress(
     isFilled(obs.ambulatoryStatus) ||
     isFilled(obs.bodyType) ||
     isFilled(obs.posturalGaitDeviations) ||
+    (Array.isArray(obs.posturalFindings) && obs.posturalFindings.some(isFilled)) ||
+    isFilled(obs.gaitDeviation) ||
+    isFilled(obs.gaitDeviationRemarks) ||
     isFilled(obs.swelling) ||
+    isFilled(obs.swellingRemarks) ||
+    isFilled(obs.scar) ||
+    isFilled(obs.scarRemarks) ||
+    isFilled(obs.wounds) ||
+    isFilled(obs.woundsRemarks) ||
     isFilled(obs.scarsWounds) ||
     isFilled(obs.atrophy) ||
+    isFilled(obs.atrophyRemarks) ||
     isFilled(obs.assistiveDevices) ||
+    isFilled(obs.assistiveDevicesRemarks) ||
     isFilled(obs.orthoses) ||
+    isFilled(obs.orthosesRemarks) ||
+    hasFilledRow(obs.otherFindings) ||
     isFilled(obs.notes);
 
   const objRes = evalChecks([

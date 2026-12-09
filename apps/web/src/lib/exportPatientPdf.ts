@@ -647,17 +647,40 @@ export function exportPatientRecordToPdf(
       const obs = c.observation ?? {};
       if (hasAnyData(obs)) {
         y = drawSubheading(doc, y, 'O.2.1 · Observational Inspection (OI)');
-        y = renderKeyValuePairs(doc, y, [
-          ['Ambulatory Status', valOrDash(obs.ambulatoryStatus)],
+        const posturalFindings = Array.isArray(obs.posturalFindings)
+          ? obs.posturalFindings.map((finding: unknown) => String(finding ?? '').trim()).filter(Boolean).join('\n')
+          : obs.posturalFindings;
+        const observationPairs: [string, string][] = [
+          ['Ambulation', valOrDash(obs.ambulatoryStatus)],
           ['Body Type', valOrDash(obs.bodyType)],
-          ['Postural / Gait Deviations', valOrDash(obs.posturalGaitDeviations)],
+          ['Postural Deviation', valOrDash(obs.posturalGaitDeviations)],
+          ['Postural Findings', valOrDash(posturalFindings)],
+          ['Gait Deviation', valOrDash(obs.gaitDeviation)],
+          ['Gait Deviation Remarks', valOrDash(obs.gaitDeviationRemarks)],
           ['Swelling', valOrDash(obs.swelling)],
-          ['Scars / Wounds', valOrDash(obs.scarsWounds)],
+          ['Swelling Remarks', valOrDash(obs.swellingRemarks)],
+          ['Scar', valOrDash(obs.scar ?? obs.scarsWounds)],
+          ['Scar Remarks', valOrDash(obs.scarRemarks)],
+          ['Wounds', valOrDash(obs.wounds)],
+          ['Wounds Remarks', valOrDash(obs.woundsRemarks)],
           ['Muscle Atrophy', valOrDash(obs.atrophy)],
+          ['Muscle Atrophy Remarks', valOrDash(obs.atrophyRemarks)],
           ['Assistive Devices', valOrDash(obs.assistiveDevices)],
-          ['Orthoses', valOrDash(obs.orthoses)],
+          ['Assistive Devices Remarks', valOrDash(obs.assistiveDevicesRemarks)],
+          ['Orthosis / Brace', valOrDash(obs.orthoses)],
+          ['Orthosis / Brace Remarks', valOrDash(obs.orthosesRemarks)],
           ['OI Notes', valOrDash(obs.notes)],
-        ]);
+        ];
+        if (Array.isArray(obs.otherFindings)) {
+          obs.otherFindings.forEach((finding: Record<string, unknown>, index: number) => {
+            const label = String(finding.finding ?? '').trim() || `Other Finding ${index + 1}`;
+            observationPairs.push(
+              [`${label} Status`, valOrDash(finding.status)],
+              [`${label} Remarks`, valOrDash(finding.remarks)]
+            );
+          });
+        }
+        y = renderKeyValuePairs(doc, y, observationPairs);
       }
 
       const palp = c.palpation ?? {};
@@ -727,10 +750,9 @@ export function exportPatientRecordToPdf(
           y = renderDataTable(
             doc,
             y,
-            ['Position', 'Segment', 'Anterior', 'Posterior', 'Lateral'],
+            ['Position', 'Anterior', 'Posterior', 'Lateral'],
             postural.map((r) => [
               valOrDash(r.position),
-              valOrDash(r.segment),
               valOrDash(r.anterior),
               valOrDash(r.posterior),
               valOrDash(r.lateral),
