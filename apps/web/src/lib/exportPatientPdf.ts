@@ -407,29 +407,33 @@ export function exportPatientRecordToPdf(
       const hpi = c.hpi ?? {};
       if (hasAnyData(hpi)) {
         y = drawSubheading(doc, y, 'S.2 · History of Present Illness (HPI)');
-        y = renderKeyValuePairs(doc, y, [
-          ['Onset', valOrDash(hpi.onset)],
-          ['Mechanism', valOrDash(hpi.mechanism)],
-          ['Location', valOrDash(hpi.location)],
-          ['Duration', valOrDash(hpi.duration)],
-          ['Frequency', valOrDash(hpi.frequency)],
-          ['Character', valOrDash(hpi.character)],
-          ['NPRS (0–10)', hpi.nprs !== '' && hpi.nprs !== undefined ? `${hpi.nprs} / 10` : '—'],
-          ['Irritability', valOrDash(hpi.irritability)],
-        ]);
-        y = renderKeyValuePairs(
-          doc,
-          y,
-          [
-            ['Aggravating Factors', valOrDash(hpi.aggravating)],
-            ['Relieving Factors', valOrDash(hpi.relieving)],
-            ['Chronological History', valOrDash(hpi.chronological)],
-            ['Previous Consultations', valOrDash(hpi.previousConsultations)],
-            ['Previous Treatments', valOrDash(hpi.previousTreatments)],
-            ['Additional History', valOrDash(hpi.additional)],
-          ],
-          1
-        );
+        if (hpi.text) {
+          y = renderKeyValuePairs(doc, y, [['History', valOrDash(hpi.text)]], 1);
+        } else {
+          y = renderKeyValuePairs(doc, y, [
+            ['Onset', valOrDash(hpi.onset)],
+            ['Mechanism', valOrDash(hpi.mechanism)],
+            ['Location', valOrDash(hpi.location)],
+            ['Duration', valOrDash(hpi.duration)],
+            ['Frequency', valOrDash(hpi.frequency)],
+            ['Character', valOrDash(hpi.character)],
+            ['NPRS (0–10)', hpi.nprs !== '' && hpi.nprs !== undefined ? `${hpi.nprs} / 10` : '—'],
+            ['Irritability', valOrDash(hpi.irritability)],
+          ]);
+          y = renderKeyValuePairs(
+            doc,
+            y,
+            [
+              ['Aggravating Factors', valOrDash(hpi.aggravating)],
+              ['Relieving Factors', valOrDash(hpi.relieving)],
+              ['Chronological History', valOrDash(hpi.chronological)],
+              ['Previous Consultations', valOrDash(hpi.previousConsultations)],
+              ['Previous Treatments', valOrDash(hpi.previousTreatments)],
+              ['Additional History', valOrDash(hpi.additional)],
+            ],
+            1
+          );
+        }
       }
 
       const subjectiveSections: [string, [string, string][]][] = [
@@ -471,26 +475,15 @@ export function exportPatientRecordToPdf(
       const le = c.livingEnvironment ?? {};
       if (hasAnyData(le)) {
         y = drawSubheading(doc, y, 'S.10 · Living Environment');
-        y = renderKeyValuePairs(doc, y, [
-          ['Residence Type', valOrDash(le.residenceType)],
-          ['Layout', valOrDash(le.layout)],
-          ['Stairs', valOrDash(le.stairs)],
-          ['Accessibility', valOrDash(le.accessibility)],
-          ['Barriers', valOrDash(le.barriers)],
-          ['Notes', valOrDash(le.notes)],
-        ]);
+        const livingText = le.text || Object.values(le).filter(Boolean).join(' ');
+        y = renderKeyValuePairs(doc, y, [['Living Environment', valOrDash(livingText)]], 1);
       }
 
       const sh = c.socialHealthHabits ?? {};
       if (hasAnyData(sh)) {
         y = drawSubheading(doc, y, 'S.11 · Social / Health Habits');
-        y = renderKeyValuePairs(doc, y, [
-          ['Smoking', valOrDash(sh.smoking)],
-          ['Alcohol', valOrDash(sh.alcohol)],
-          ['Diet', valOrDash(sh.diet)],
-          ['Physical Activity', valOrDash(sh.physicalActivity)],
-          ['Notes', valOrDash(sh.notes)],
-        ]);
+        const habitsText = sh.text || Object.values(sh).filter(Boolean).join(' ');
+        y = renderKeyValuePairs(doc, y, [['Social / Health Habits', valOrDash(habitsText)]], 1);
       }
 
       const meds = filterNonEmptyRows(c.medications);

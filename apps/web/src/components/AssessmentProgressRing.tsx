@@ -72,11 +72,7 @@ export function computeAssessmentProgress(
 
   const subRes = evalChecks([
     ['Chief Complaint', isFilled(cc.text)],
-    ['HPI · Onset', isFilled(hpi.onset)],
-    ['HPI · Mechanism', isFilled(hpi.mechanism)],
-    ['HPI · Location', isFilled(hpi.location)],
-    ['HPI · Duration', isFilled(hpi.duration)],
-    ['HPI · Pain Scale (NPRS)', isFilled(hpi.nprs)],
+    ['History of Present Illness', isFilled(hpi.text) || isFilled(hpi.onset)],
     ['Patient Goals', isFilled(s.patientGoals)],
     ['Prior Level of Function', isFilled(s.priorLevelFunction)],
     ['Current Level of Function', isFilled(s.currentLevelFunction)],

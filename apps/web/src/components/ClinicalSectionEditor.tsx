@@ -3,8 +3,6 @@ import { Icon } from './Icons';
 import {
   MMT_GRADES,
   MMT_GRADE_OPTIONS,
-  DTR_LEGEND,
-  POSTURAL_SEGMENTS,
   SEED_FAMILY_CONDITIONS,
   ONSET_OPTIONS,
   MECHANISM_OPTIONS,
@@ -70,6 +68,14 @@ function calcRomDiff(normalRaw: unknown, measuredRaw: unknown): string {
 
 function isOtherOption(val: string) {
   return val === 'Other' || val === 'Other: Specify' || val === 'Others: Specify';
+}
+
+function classifyBmi(bmi: number): string {
+  if (!bmi) return '';
+  if (bmi < 18.5) return 'Underweight';
+  if (bmi < 25) return 'Normal weight';
+  if (bmi < 30) return 'Overweight';
+  return 'Obese';
 }
 
 function SelectWithSpecify({
@@ -157,7 +163,7 @@ function PlusMinusToggle({
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold text-apex-navy">{label}</span>
         <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5">
-          {(['(+)', '(-)'] as const).map((opt) => {
+          {(['(+)', '(−)', 'Not assessed'] as const).map((opt) => {
             const active = value === opt;
             return (
               <button
@@ -168,7 +174,9 @@ function PlusMinusToggle({
                   active
                     ? opt === '(+)'
                       ? 'bg-apex-navy text-white'
-                      : 'bg-apex-teal text-white'
+                      : opt === '(−)'
+                        ? 'bg-apex-teal text-white'
+                        : 'bg-slate-500 text-white'
                     : 'text-slate-500 hover:text-apex-navy'
                 }`}
               >
@@ -196,7 +204,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const [romArom, setRomArom] = useState<string>('');
   const [romProm, setRomProm] = useState<string>('');
   const [romNormal, setRomNormal] = useState<string>(romMovements[0]?.normal ?? '');
-  const [romEndFeel, setRomEndFeel] = useState<string>(romMovements[0]?.endFeel ?? '');
+  const [romEndFeel, setRomEndFeel] = useState<string>('');
   const [romEndFeelSpec, setRomEndFeelSpec] = useState<string>('');
 
   // MMT cascading builder state
@@ -215,7 +223,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     const firstMove = ROM_CATALOG[romRegion][nextJoint]?.[0];
     setRomMovement(firstMove?.movement ?? '');
     setRomNormal(firstMove?.normal ?? '');
-    setRomEndFeel(firstMove?.endFeel ?? '');
+    setRomEndFeel('');
   }, [romRegion]);
 
   useEffect(() => {
@@ -223,7 +231,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     if (firstMove) {
       setRomMovement(firstMove.movement);
       setRomNormal(firstMove.normal);
-      setRomEndFeel(firstMove.endFeel);
+      setRomEndFeel('');
     }
   }, [romJoint, romRegion]);
 
@@ -231,7 +239,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     const spec = ROM_CATALOG[romRegion]?.[romJoint]?.find((m) => m.movement === romMovement);
     if (spec) {
       setRomNormal(spec.normal);
-      setRomEndFeel(spec.endFeel);
+      setRomEndFeel('');
     }
   }, [romMovement, romJoint, romRegion]);
 
@@ -260,13 +268,15 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const field = (
     key: string,
     label: string,
-    opts: { type?: string; placeholder?: string; rows?: number; options?: string[]; min?: number; max?: number; required?: boolean } = {}
+    opts: { type?: string; placeholder?: string; rows?: number; options?: string[]; min?: number; max?: number; required?: boolean; hideLabel?: boolean } = {}
   ) => (
     <label className="block" key={key}>
-      <span className="apex-label">
-        {label}
-        {opts.required ? ' *' : ''}
-      </span>
+      {!opts.hideLabel && (
+        <span className="apex-label">
+          {label}
+          {opts.required ? ' *' : ''}
+        </span>
+      )}
       {opts.options ? (
         <select className="apex-input" value={v[key] ?? ''} onChange={(e) => set(key, e.target.value)}>
           <option value="">Select…</option>
@@ -311,7 +321,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       <div className={`grid gap-3 ${columns === 3 ? 'sm:grid-cols-3' : columns === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
         {items.map(([k, label, o]) => (
           <label key={k} className="block">
-            <span className="apex-label">{label}</span>
+            {!o?.hideLabel && <span className="apex-label">{label}</span>}
             {o?.options ? (
               <select className="apex-input" value={obj[k] ?? ''} onChange={(e) => update(k, e.target.value)}>
                 <option value="">Select…</option>
@@ -336,6 +346,28 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           </label>
         ))}
       </div>
+    );
+  };
+
+  const paragraphField = (root: string, placeholder: string, rows = 5) => {
+    const obj = v[root];
+    const legacyText =
+      typeof obj === 'string'
+        ? obj
+        : obj && typeof obj === 'object'
+          ? Object.values(obj)
+              .filter((value) => value !== '' && value !== null && value !== undefined)
+              .join(' ')
+          : '';
+    const value = typeof obj === 'object' && obj !== null ? String(obj.text ?? legacyText) : legacyText;
+    return (
+      <textarea
+        rows={rows}
+        className="apex-input"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => set(root, { text: e.target.value })}
+      />
     );
   };
 
@@ -461,59 +493,39 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       <div className="space-y-4">
         {group(
           'S.1 · Chief Complaint',
-          objectFields('chiefComplaint', [
-            ['text', 'Chief complaint', { rows: 2 }],
-            ['verbatim', 'Patient’s statement (verbatim)', { rows: 2 }],
-            ['notes', 'Notes', { rows: 2 }],
-          ])
+          paragraphField('chiefComplaint', 'Enter clinical findings...', 5),
+          'Record the primary reason for seeking physical therapy.'
         )}
         {group(
           'S.2 · History of Present Illness',
-          objectFields(
-            'hpi',
-            [
-              ['onset', 'Onset', { options: [...ONSET_OPTIONS] }],
-              ['mechanism', 'Mechanism of injury', { options: [...MECHANISM_OPTIONS] }],
-              ['location', 'Location'],
-              ['duration', 'Duration'],
-              ['frequency', 'Frequency', { options: [...FREQUENCY_OPTIONS] }],
-              ['character', 'Character', { options: [...CHARACTER_OPTIONS] }],
-              ['nprs', 'Pain scale · NPRS (0–10)', { type: 'number', min: 0, max: 10 }],
-              ['irritability', 'Irritability', { options: [...IRRITABILITY_OPTIONS] }],
-              ['aggravating', 'Aggravating factors', { rows: 2 }],
-              ['relieving', 'Relieving factors', { rows: 2 }],
-              ['chronological', 'Chronological history', { rows: 2 }],
-              ['previousConsultations', 'Previous consultations', { rows: 2 }],
-              ['previousTreatments', 'Previous treatments', { rows: 2 }],
-              ['additional', 'Additional history', { rows: 2 }],
-            ],
-            3
-          )
+          paragraphField('hpi', 'Enter clinical findings...', 5),
+          'Describe the onset, progression, and relevant history of the current condition.'
         )}
         {group(
-          'S.3 · Patient Goal(s)',
-          field('patientGoals', 'Patient goal(s)', { rows: 3 })
+          'S.3 · Patient’s Goal(s)',
+          field('patientGoals', 'Patient goals', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' }),
+          'Document the goals identified by the patient.'
         )}
         {group(
           'S.4 · Prior Level of Function',
-          field('priorLevelFunction', 'Prior level of function', { rows: 3 })
+          field('priorLevelFunction', 'Prior level of function', { rows: 3, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.5 · Current Level of Function',
-          field('currentLevelFunction', 'Current level of function', { rows: 3 })
+          field('currentLevelFunction', 'Current level of function', { rows: 3, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.6 · Social History',
-          field('socialHistory', 'Social history', { rows: 3 })
+          field('socialHistory', 'Social history', { rows: 3, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.7 · Employment Status',
-          field('employmentStatus', 'Employment status')
+          field('employmentStatus', 'Employment status', { rows: 3, placeholder: 'Enter clinical findings...' })
         )}
         {group(
           'S.8 · General Health Status',
           <div className="grid gap-3 sm:grid-cols-2">
-            {field('generalHealthStatus', 'General health status', { rows: 2 })}
+            {field('generalHealthStatus', 'General health status', { rows: 2, placeholder: 'Enter clinical findings...' })}
           </div>
         )}
         {group(
@@ -536,24 +548,11 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         )}
         {group(
           'S.10 · Living Environment',
-          objectFields('livingEnvironment', [
-            ['residenceType', 'Residence type'],
-            ['layout', 'Layout'],
-            ['stairs', 'Stairs'],
-            ['accessibility', 'Accessibility'],
-            ['barriers', 'Environmental barriers'],
-            ['notes', 'Notes', { rows: 2 }],
-          ])
+          paragraphField('livingEnvironment', 'Enter clinical findings...', 5)
         )}
         {group(
           'S.11 · Social / Health Habits',
-          objectFields('socialHealthHabits', [
-            ['smoking', 'Smoking'],
-            ['alcohol', 'Alcohol'],
-            ['diet', 'Diet'],
-            ['physicalActivity', 'Physical activity'],
-            ['notes', 'Notes', { rows: 2 }],
-          ])
+          paragraphField('socialHealthHabits', 'Enter clinical findings...', 5)
         )}
         {group(
           'S.12 · Medications',
@@ -597,6 +596,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     const height = Number(systems.heightCm) || 0,
       weight = Number(systems.weightKg) || 0;
     const bmi = height && weight ? (weight / (height / 100) ** 2).toFixed(1) : '';
+    const bmiClassification = bmi ? classifyBmi(Number(bmi)) : '';
 
     // Normalize vitals array in exact order with RR at the bottom
     const existingVitals: any[] = Array.isArray(v.vitals) ? v.vitals : [];
@@ -617,6 +617,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     const updateObs = (k: string, val: any) => set('observation', { ...obs, [k]: val });
 
     const palp = v.palpation ?? {};
+    const palpComponents: any[] = Array.isArray(palp.components) ? palp.components : [];
     const updatePalp = (k: string, val: any) => set('palpation', { ...palp, [k]: val });
 
     // ROM summary rows
@@ -743,18 +744,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   ))}
                 </select>
               </div>
-              <div className="mb-4">
-                <label className="block">
-                  <span className="apex-label">Edema</span>
-                  <input
-                    className="apex-input"
-                    value={systems.edema ?? ''}
-                    onChange={(e) => updateSystem('edema', e.target.value)}
-                    placeholder="Enter edema findings…"
-                  />
-                </label>
-              </div>
-
               <div className="space-y-3">
                 <div className="text-[11px] font-bold text-apex-navy">Vital Signs</div>
 
@@ -1060,6 +1049,33 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                     />
                   </div>
                 </div>
+
+                {/* Edema — placed below all vital signs */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="text-[11px] font-bold text-apex-navy">Edema</div>
+                    <select
+                      aria-label="Edema status"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-apex-navy outline-none focus:border-apex-teal"
+                      value={systems.edemaStatus ?? ''}
+                      onChange={(e) => updateSystem('edemaStatus', e.target.value)}
+                    >
+                      <option value="">Status…</option>
+                      <option value="(+)">(+)</option>
+                      <option value="(−)">(−)</option>
+                      <option value="Not assessed">Not assessed</option>
+                    </select>
+                  </div>
+                  <label className="block">
+                    <span className="apex-label">Findings</span>
+                    <input
+                      className="apex-input"
+                      value={systems.edema ?? ''}
+                      onChange={(e) => updateSystem('edema', e.target.value)}
+                      placeholder="Enter clinical findings…"
+                    />
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -1085,15 +1101,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 {renderSystemSubfield('Color', 'skinColorStatus', 'skinColor')}
                 {renderSystemSubfield('Elasticity', 'skinElasticityStatus', 'skinElasticity')}
               </div>
-              <label className="mt-3 block">
-                <span className="apex-label">Integumentary Remarks</span>
-                <textarea
-                  rows={2}
-                  className="apex-input"
-                  value={systems.integumentaryRemarks ?? ''}
-                  onChange={(e) => updateSystem('integumentaryRemarks', e.target.value)}
-                />
-              </label>
             </div>
 
             {/* Musculoskeletal — explicit high-contrast panel */}
@@ -1112,20 +1119,11 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   ))}
                 </select>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 grid-cols-1">
                 {renderSystemSubfield('Gross Symmetry', 'grossSymmetryStatus', 'grossSymmetry')}
                 {renderSystemSubfield('Gross ROM', 'grossRomStatus', 'grossRom')}
                 {renderSystemSubfield('Gross Muscle Strength', 'grossStrengthStatus', 'grossStrength')}
               </div>
-              <label className="mt-3 block">
-                <span className="apex-label">Musculoskeletal Remarks</span>
-                <textarea
-                  rows={2}
-                  className="apex-input"
-                  value={systems.musculoskeletalRemarks ?? ''}
-                  onChange={(e) => updateSystem('musculoskeletalRemarks', e.target.value)}
-                />
-              </label>
             </div>
 
             {/* Height (Ht) & Weight (Wt) directly after Musculoskeletal */}
@@ -1146,7 +1144,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 />
                 <div className="flex flex-col justify-end">
                   <div className="rounded-xl bg-teal-50 px-3 py-2.5 text-[11px] font-bold text-teal-900">
-                    Calculated BMI: {bmi || 'Enter Ht & Wt'}
+                    {bmi ? `Calculated BMI: ${bmi} — ${bmiClassification}` : 'Calculated BMI: Enter Ht & Wt'}
                   </div>
                 </div>
               </div>
@@ -1177,7 +1175,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   ['motorFunction', 'Motor function', { options: [...SYSTEM_STATUS_OPTIONS] }],
                   ['motorControl', 'Motor control', { options: [...SYSTEM_STATUS_OPTIONS] }],
                   ['motorLearning', 'Motor learning', { options: [...SYSTEM_STATUS_OPTIONS] }],
-                  ['neuromuscularRemarks', 'Remarks', { rows: 2 }],
                 ],
                 2
               )}
@@ -1206,14 +1203,18 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           </div>
         )}
 
+        <div className="rounded-xl bg-apex-navy px-4 py-3 text-white">
+          <h3 className="text-sm font-bold">Test and Measures</h3>
+        </div>
+
         {/* O.2.1 · Observational Inspection with (+) / (-) toggles */}
         {group(
           'O.2.1 · Observational Inspection (OI)',
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               {objectFields('observation', [
-                ['ambulatoryStatus', 'Ambulatory status'],
-                ['bodyType', 'Body type'],
+                ['ambulatoryStatus', 'Ambulation', { options: ['Independent', 'With supervision', 'With assistance', 'Non-ambulatory'] }],
+                ['bodyType', 'Body Type', { options: ['Ectomorph', 'Mesomorph', 'Endomorph', 'Mixed'] }],
               ])}
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1275,10 +1276,69 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 onSpecifyChange={(val) => updatePalp('temperatureSpecify', val)}
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <PlusMinusToggle label="Muscle Spasm" value={palp.spasm ?? ''} onChange={(val) => updatePalp('spasm', val)} />
-              <PlusMinusToggle label="Tenderness" value={palp.tenderness ?? ''} onChange={(val) => updatePalp('tenderness', val)} />
-              <PlusMinusToggle label="Edema" value={palp.edema ?? ''} onChange={(val) => updatePalp('edema', val)} />
+            <div className="space-y-2">
+              {(palpComponents.length ? palpComponents : [
+                { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
+                { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
+                { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
+              ]).map((component: any, idx: number) => (
+                <div key={component.id ?? idx} className="grid items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-[180px_1fr]">
+                  <input
+                    aria-label="Palpation component"
+                    className="apex-input"
+                    value={component.name ?? ''}
+                    placeholder="Component name"
+                    onChange={(e) => {
+                      const base = palpComponents.length ? palpComponents : [
+                        { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
+                        { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
+                        { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
+                      ];
+                      const next = [...base];
+                      next[idx] = { ...next[idx], name: e.target.value };
+                      updatePalp('components', next);
+                    }}
+                  />
+                  <PlusMinusToggle
+                    label="Status"
+                    value={component.status ?? ''}
+                    onChange={(status) => {
+                      const base = palpComponents.length ? palpComponents : [
+                        { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
+                        { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
+                        { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
+                      ];
+                      const next = [...base];
+                      next[idx] = { ...next[idx], status };
+                      updatePalp('components', next);
+                    }}
+                  />
+                  {palpComponents.length > 0 && (
+                    <button
+                      type="button"
+                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 sm:col-start-2"
+                      onClick={() => updatePalp('components', palpComponents.filter((_, i) => i !== idx))}
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                className="apex-btn-ghost px-3 py-1.5 text-[9px]"
+                onClick={() => updatePalp('components', [
+                  ...(palpComponents.length ? palpComponents : [
+                    { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
+                    { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
+                    { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
+                  ]),
+                  { id: `component-${Date.now()}`, name: '', status: '' },
+                ])}
+              >
+                <Icon name="plus" size={12} />
+                Add Palpation Component
+              </button>
             </div>
             <label className="block">
               <span className="apex-label">Palpation Notes</span>
@@ -1299,17 +1359,26 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           <>
             <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
               <div className="mb-3 text-[11px] font-bold text-apex-navy">Configure ROM Entry</div>
+              <div className="mb-3">
+                <span className="apex-label">Body Region</span>
+                <div className="flex flex-wrap gap-2">
+                  {ROM_BODY_REGIONS.map((region) => (
+                    <button
+                      key={region}
+                      type="button"
+                      onClick={() => setRomRegion(region)}
+                      className={`rounded-lg border px-3 py-1.5 text-[10px] font-bold ${
+                        romRegion === region
+                          ? 'border-apex-navy bg-apex-navy text-white'
+                          : 'border-slate-200 bg-white text-apex-navy hover:border-apex-teal'
+                      }`}
+                    >
+                      {region}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="block">
-                  <span className="apex-label">Body Region</span>
-                  <select className="apex-input" value={romRegion} onChange={(e) => setRomRegion(e.target.value as RomBodyRegion)}>
-                    {ROM_BODY_REGIONS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <label className="block">
                   <span className="apex-label">Joint / Area</span>
                   <select className="apex-input" value={romJoint} onChange={(e) => setRomJoint(e.target.value)}>
@@ -1343,6 +1412,16 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   </label>
                 )}
               </div>
+
+              {romMovementSpec && (
+                <div className="mt-3 rounded-xl border border-apex-teal/20 bg-apex-wash px-3 py-2.5">
+                  <span className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Selected Motion</span>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-apex-navy">{romMovement}</span>
+                    <span className="text-[11px] font-bold text-apex-teal">Normative ROM: {romMovementSpec.normal}</span>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <label className="block">
@@ -1600,8 +1679,8 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
               </div>
             )}
 
-            <details className="mt-3 rounded-xl bg-apex-wash p-3">
-              <summary className="cursor-pointer text-[10px] font-bold">MMT grade legend</summary>
+            <div className="mt-3 rounded-xl bg-apex-wash p-3">
+              <div className="mb-2 text-[10px] font-bold">MMT Grade Legend</div>
               <div className="mt-2 grid gap-1 sm:grid-cols-2">
                 {MMT_GRADES.map((x) => (
                   <div key={x.grade} className="text-[9px]">
@@ -1609,17 +1688,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   </div>
                 ))}
               </div>
-            </details>
-            <details className="mt-3 rounded-xl bg-slate-50 p-3">
-              <summary className="cursor-pointer text-[10px] font-bold">Deep tendon reflex (DTR) reference</summary>
-              <div className="mt-2 grid gap-1 sm:grid-cols-2">
-                {DTR_LEGEND.map((x) => (
-                  <div key={x.grade} className="text-[9px]">
-                    <b>{x.grade}</b> — {x.description}
-                  </div>
-                ))}
-              </div>
-            </details>
+            </div>
             <div className="mt-3">{field('mmtSignificance', 'MMT Significance', { rows: 2 })}</div>
           </>
         )}
@@ -1628,8 +1697,14 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           'O.2.5 · Postural Assessment',
           <>
             {table('posturalAssessment', 'Postural findings', [
-              { key: 'position', label: 'Position', placeholder: 'Standing' },
-              { key: 'segment', label: 'Segment', type: 'select', options: [...POSTURAL_SEGMENTS] },
+              {
+                key: 'position',
+                label: 'Position',
+                type: 'select',
+                options: ['Standing', 'Sitting', 'Supine', 'Prone', 'Side-lying', 'Other (Specify)'],
+              },
+              { key: 'positionSpecify', label: 'Specify Position' },
+              { key: 'segment', label: 'Segment' },
               { key: 'anterior', label: 'Anterior' },
               { key: 'posterior', label: 'Posterior' },
               { key: 'lateral', label: 'Lateral' },
@@ -1648,7 +1723,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
               { key: 'patientResponse', label: 'Patient response' },
               { key: 'indication', label: 'Indication' },
             ])}
-            <div className="mt-3">{field('specialTestReference', 'Approved Reference', { rows: 2 })}</div>
             <div className="mt-3">{field('specialTestSignificance', 'Significance', { rows: 2 })}</div>
           </>
         )}

@@ -641,6 +641,16 @@ const STEP_NAMES = [
   'Save / Submit',
 ];
 
+const STEP_DESCRIPTIONS = [
+  'Record essential patient information.',
+  "Document the patient's history, concerns, and reported functional status.",
+  'Document examination findings, tests, and measures.',
+  'Document clinical impressions, identified problems, and rehabilitation goals.',
+  'Outline the proposed physical therapy management.',
+  'Review the accuracy and completeness of your documentation.',
+  'Finalize and submit the patient record.',
+];
+
 export function NewPatient() {
   const { user } = useAuth();
   if (user?.role !== 'STUDENT') return <Navigate to="/patients" replace />;
@@ -964,13 +974,7 @@ function NewPatientWizard() {
               {STEP_NAMES[step - 1]}
             </h3>
             <p className="text-[10px] text-slate-500">
-              {step === 1
-                ? 'Enter patient demographics and informant details.'
-                : step === 6
-                  ? 'Review the draft summary. Incomplete sections are highlighted in red.'
-                  : step === 7
-                    ? 'Save the finalized patient record or keep it as a draft.'
-                    : 'Document your own examination findings. APEX does not generate clinical content.'}
+              {STEP_DESCRIPTIONS[step - 1]}
             </p>
           </div>
         </div>
