@@ -19,6 +19,7 @@ import {
   computeAssessmentProgress,
 } from '../components/AssessmentProgressRing';
 import { ExportablePatient, exportPatientRecordToPdf } from '../lib/exportPatientPdf';
+import { NewPatientIntroModal } from '../components/NewPatientIntroModal';
 import { Empty, Error, Loading } from './Dashboard';
 
 type Patient = {
@@ -140,6 +141,7 @@ export function Patients() {
   const toast = useToast();
   const { user } = useAuth();
   const isStudent = user?.role === 'STUDENT';
+  const [newRecordOpen, setNewRecordOpen] = useState(false);
 
   function handleColumnSort(field: SortField) {
     if (sortBy === field) {
@@ -256,10 +258,14 @@ export function Patients() {
           </p>
         </div>
         {isStudent && (
-          <Link to="/patients/new" className="apex-btn-primary px-5 py-2.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setNewRecordOpen(true)}
+            className="apex-btn-primary px-5 py-2.5 text-xs"
+          >
             <Icon name="plus" size={15} />
             New patient record
-          </Link>
+          </button>
         )}
       </div>
 
@@ -398,9 +404,13 @@ export function Patients() {
                   Clear search
                 </button>
               ) : isStudent ? (
-                <Link className="apex-btn-primary px-4 py-2 text-[10px]" to="/patients/new">
+                <button
+                  type="button"
+                  className="apex-btn-primary px-4 py-2 text-[10px]"
+                  onClick={() => setNewRecordOpen(true)}
+                >
                   Create patient
-                </Link>
+                </button>
               ) : undefined
             }
           />
@@ -561,6 +571,15 @@ export function Patients() {
           </>
         )}
       </div>
+
+      <NewPatientIntroModal
+        open={newRecordOpen}
+        onClose={() => setNewRecordOpen(false)}
+        onStart={() => {
+          setNewRecordOpen(false);
+          nav('/patients/new');
+        }}
+      />
     </div>
   );
 }
@@ -613,7 +632,6 @@ const EMPTY_NOTES = () => ({
 });
 
 const STEP_NAMES = [
-  'New Patient Record',
   'Demographics',
   'Subjective',
   'Objective',
@@ -672,7 +690,7 @@ function NewPatientWizard() {
         draftId.current = d.id;
         setForm(d.form ?? {});
         setNotes(d.notes ?? EMPTY_NOTES());
-        setStep(d.currentStep || 1);
+        setStep(Math.min(7, Math.max(1, d.currentStep || 1)));
         setDraftState('Draft restored · autosaving');
       })
       .catch(() => {
@@ -847,15 +865,15 @@ function NewPatientWizard() {
   ];
 
   const soapSections: { key: 'SUBJECTIVE' | 'OBJECTIVE' | 'ASSESSMENT' | 'PLAN'; stepIndex: number }[] = [
-    { key: 'SUBJECTIVE', stepIndex: 3 },
-    { key: 'OBJECTIVE', stepIndex: 4 },
-    { key: 'ASSESSMENT', stepIndex: 5 },
-    { key: 'PLAN', stepIndex: 6 },
+    { key: 'SUBJECTIVE', stepIndex: 2 },
+    { key: 'OBJECTIVE', stepIndex: 3 },
+    { key: 'ASSESSMENT', stepIndex: 4 },
+    { key: 'PLAN', stepIndex: 5 },
   ];
 
   const activeSoapKey =
-    step >= 3 && step <= 6
-      ? (['SUBJECTIVE', 'OBJECTIVE', 'ASSESSMENT', 'PLAN'] as const)[step - 3]
+    step >= 2 && step <= 5
+      ? (['SUBJECTIVE', 'OBJECTIVE', 'ASSESSMENT', 'PLAN'] as const)[step - 2]
       : undefined;
   const assessmentProgress = computeAssessmentProgress(form, notes);
 
@@ -872,7 +890,7 @@ function NewPatientWizard() {
           <div>
             <h2 className="font-display text-2xl font-semibold text-white">New patient record</h2>
             <p className="text-[11px] text-slate-300">
-              Complete the eight-step examination and documentation flow. Jump to any section at any time.
+              Complete the seven-step examination and documentation flow. Jump to any section at any time.
             </p>
           </div>
         </div>
@@ -947,38 +965,17 @@ function NewPatientWizard() {
             </h3>
             <p className="text-[10px] text-slate-500">
               {step === 1
-                ? 'Start a new standardized PT examination record.'
-                : step === 2
-                  ? 'Enter patient demographics and informant details.'
+                ? 'Enter patient demographics and informant details.'
+                : step === 6
+                  ? 'Review the draft summary. Incomplete sections are highlighted in red.'
                   : step === 7
-                    ? 'Review the draft summary. Incomplete sections are highlighted in red.'
-                    : step === 8
-                      ? 'Save the finalized patient record or keep it as a draft.'
-                      : 'Document your own examination findings. APEX does not generate clinical content.'}
+                    ? 'Save the finalized patient record or keep it as a draft.'
+                    : 'Document your own examination findings. APEX does not generate clinical content.'}
             </p>
           </div>
         </div>
 
         {step === 1 && (
-          <div className="mt-6 rounded-2xl bg-apex-wash p-6">
-            <div className="font-display text-2xl font-semibold text-apex-navy">
-              Create a new patient chart
-            </div>
-            <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-600">
-              Use the navigation bar above to jump directly to any section at any time. Incomplete
-              fields will not block navigation and are highlighted on the Section 07 Review page.
-              Auto-saved progress appears in Patient Records labeled as Draft.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-[9px] font-bold text-apex-blue">
-              <span className="apex-chip bg-white">02 Demographics</span>
-              <span className="apex-chip bg-white">03–06 S · O · A · P</span>
-              <span className="apex-chip bg-white">07 Draft Summary Review</span>
-              <span className="apex-chip bg-white">Auto-saved Draft</span>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {DEMOGRAPHIC_FIELDS.map((field) => (
               <label key={field.key} className={`block ${field.wide ? 'sm:col-span-2' : ''}`}>
@@ -1043,7 +1040,7 @@ function NewPatientWizard() {
           </div>
         )}
 
-        {step >= 3 && step <= 6 && activeSoapKey && (
+        {step >= 2 && step <= 5 && activeSoapKey && (
           <div className="mt-5">
             <ClinicalSectionEditor
               section={activeSoapKey}
@@ -1053,16 +1050,16 @@ function NewPatientWizard() {
           </div>
         )}
 
-        {step === 7 && (
+        {step === 6 && (
           <div className="mt-6 space-y-5">
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-apex-navy">
-                  02 Demographics Summary
+                  Demographics Summary
                 </h4>
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={() => setStep(1)}
                   className="text-[10px] font-bold text-apex-teal underline"
                 >
                   Edit Demographics
@@ -1073,7 +1070,7 @@ function NewPatientWizard() {
                   <button
                     key={item.label}
                     type="button"
-                    onClick={() => setStep(2)}
+                    onClick={() => setStep(1)}
                     className={`rounded-xl border p-3 text-left transition ${
                       item.incomplete
                         ? 'border-[#FF4D4D] bg-[#FF4D4D]/10'
@@ -1101,7 +1098,7 @@ function NewPatientWizard() {
 
             <div>
               <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-apex-navy">
-                03–06 SOAP Sections Summary
+                SOAP Sections Summary
               </h4>
               <div className="grid gap-3 sm:grid-cols-2">
                 {soapSections.map(({ key, stepIndex }) => {
@@ -1124,7 +1121,7 @@ function NewPatientWizard() {
                             incomplete ? 'text-[#FF4D4D]' : 'text-apex-navy'
                           }`}
                         >
-                          {String(stepIndex).padStart(2, '0')} {key}
+                          {key}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
@@ -1158,7 +1155,7 @@ function NewPatientWizard() {
           </div>
         )}
 
-        {step === 8 && (
+        {step === 7 && (
           <div className="mt-6 space-y-4 rounded-2xl bg-apex-wash p-6">
             <h4 className="font-display text-xl font-semibold text-apex-navy">Ready to save?</h4>
             <p className="text-xs leading-6 text-slate-600">
@@ -1206,7 +1203,7 @@ function NewPatientWizard() {
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
-            {step === 8 && (
+            {step === 7 && (
               <button
                 type="button"
                 onClick={saveAsDraftAndExit}
@@ -1217,7 +1214,7 @@ function NewPatientWizard() {
               </button>
             )}
 
-            {step < 8 ? (
+            {step < 7 ? (
               <button
                 type="button"
                 onClick={() => setStep(step + 1)}

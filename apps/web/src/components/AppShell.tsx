@@ -109,7 +109,7 @@ export function AppShell() {
       </aside>
 
       {/* mobile top bar and drawer */}
-      <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-slate-100 bg-white px-4 text-apex-navy shadow-sm lg:hidden">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-[68px] items-center justify-between border-b border-slate-100 bg-white px-4 text-apex-navy shadow-sm lg:hidden">
         <Brand compact />
         <div className="flex items-center gap-2">
           <button
@@ -177,7 +177,7 @@ export function AppShell() {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 pb-24 lg:pb-8">
+      <main className="min-w-0 flex-1 pb-24 pt-[68px] lg:pb-8 lg:pt-0">
         <div className="mx-auto max-w-[1480px] px-4 pb-8 pt-5 sm:px-6 md:px-8 lg:pt-8">
           <div className="mb-5 hidden items-center justify-between lg:flex">
             <div>

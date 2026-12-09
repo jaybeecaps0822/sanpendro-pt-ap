@@ -134,11 +134,11 @@ export function computeAssessmentProgress(
   ]);
 
   const sections: SectionProgress[] = [
-    { id: 'DEMOGRAPHICS', stepNumber: 2, shortCode: '02', title: 'Demographics', ...demoRes },
-    { id: 'SUBJECTIVE', stepNumber: 3, shortCode: '03', title: 'Subjective', ...subRes },
-    { id: 'OBJECTIVE', stepNumber: 4, shortCode: '04', title: 'Objective', ...objRes },
-    { id: 'ASSESSMENT', stepNumber: 5, shortCode: '05', title: 'Assessment', ...assRes },
-    { id: 'PLAN', stepNumber: 6, shortCode: '06', title: 'Plan', ...planRes },
+    { id: 'DEMOGRAPHICS', stepNumber: 1, shortCode: '01', title: 'Demographics', ...demoRes },
+    { id: 'SUBJECTIVE', stepNumber: 2, shortCode: '02', title: 'Subjective', ...subRes },
+    { id: 'OBJECTIVE', stepNumber: 3, shortCode: '03', title: 'Objective', ...objRes },
+    { id: 'ASSESSMENT', stepNumber: 4, shortCode: '04', title: 'Assessment', ...assRes },
+    { id: 'PLAN', stepNumber: 5, shortCode: '05', title: 'Plan', ...planRes },
   ];
 
   const completedCount = sections.reduce((sum, sec) => sum + sec.completed, 0);
