@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './Icons';
 import {
   MMT_GRADES,
@@ -44,6 +44,233 @@ const empty = { SUBJECTIVE: {}, OBJECTIVE: {}, ASSESSMENT: {}, PLAN: {} } as Rec
 
 const VITAL_ORDER = ['BP', 'PR', 'RR', 'HR', 'Temperature', 'SpO₂'] as const;
 const OBSERVATION_STATUS_OPTIONS = ['(+)', '(−)', 'Not assessed'] as const;
+type OutcomeMeasureFile = { name: string; url: string };
+type OutcomeMeasureFolder = { name: string; files: readonly OutcomeMeasureFile[] };
+type OutcomeMeasurePerson = { name: string; folders: readonly OutcomeMeasureFolder[] };
+
+const pdf = (person: string, folder: string, name: string) =>
+  `/outcome-measures/${person}/${folder}/${name}`;
+
+const OUTCOME_MEASURE_PERSONS: readonly OutcomeMeasurePerson[] = [
+  {
+    name: 'Person 1',
+    folders: [
+      {
+        name: '5 Times Sit to Stand Test (5XSTS)',
+        files: [
+          { name: 'NOTES. pdf', url: pdf('Person 1', '5 Times Sit to Stand Test (5XSTS)', 'NOTES. pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', '5 Times Sit to Stand Test (5XSTS)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: '6 Minute Walk Test (6MWT)',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', '6 Minute Walk Test (6MWT)', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', '6 Minute Walk Test (6MWT)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: '30-Second Chair Stand',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', '30-Second Chair Stand', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', '30-Second Chair Stand', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Asia Scale',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Asia Scale', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Asia Scale', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Barthel Index of Activities of Daily Living',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Barthel Index of Activities of Daily Living', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Barthel Index of Activities of Daily Living', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Berg Balance Scale',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Berg Balance Scale', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Berg Balance Scale', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Clinical Frailty Scale',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Clinical Frailty Scale', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Clinical Frailty Scale', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Disabilities of the Arm, Shoulder, and Hand (DASH)',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Disabilities of the Arm, Shoulder, and Hand (DASH)', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Disabilities of the Arm, Shoulder, and Hand (DASH)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Expanded Disability Status Scale (EDSS)',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Expanded Disability Status Scale (EDSS)', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Expanded Disability Status Scale (EDSS)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Facial Disability Index',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Facial Disability Index', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Facial Disability Index', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Fear Avoidance Belief Questionnaire (FABQ)',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Fear Avoidance Belief Questionnaire (FABQ)', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Fear Avoidance Belief Questionnaire (FABQ)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Foot and Ankle Ability Measure (FAAM)',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Foot and Ankle Ability Measure (FAAM)', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Foot and Ankle Ability Measure (FAAM)', 'ORIGINAL.pdf') },
+        ],
+      },
+      {
+        name: 'Fugl-Meyer Assessment UE and LE',
+        files: [
+          { name: 'NOTES.pdf', url: pdf('Person 1', 'Fugl-Meyer Assessment UE and LE', 'NOTES.pdf') },
+          { name: 'ORIGINAL.pdf', url: pdf('Person 1', 'Fugl-Meyer Assessment UE and LE', 'ORIGINAL.pdf') },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Person 2',
+    folders: [
+      {
+        name: 'Functional Gait Assessment (FGA)',
+        files: [
+          { name: 'CLEAN FGA.pdf', url: pdf('Person 2', 'Functional Gait Assessment (FGA)', 'CLEAN FGA.pdf') },
+          { name: 'Functional Gait Assessment.pdf', url: pdf('Person 2', 'Functional Gait Assessment (FGA)', 'Functional Gait Assessment.pdf') },
+        ],
+      },
+      {
+        name: 'Functional Independence Measure (FIM)',
+        files: [
+          { name: 'CLEAN FIM.pdf', url: pdf('Person 2', 'Functional Independence Measure (FIM)', 'CLEAN FIM.pdf') },
+          { name: 'Functional Independence Measure .pdf', url: pdf('Person 2', 'Functional Independence Measure (FIM)', 'Functional Independence Measure .pdf') },
+        ],
+      },
+      { name: 'Functional Reach Test', files: [] },
+      {
+        name: 'Gross Motor Function Measure (GMFM)',
+        files: [
+          { name: 'CLEAN GMFM.pdf', url: pdf('Person 2', 'Gross Motor Function Measure (GMFM)', 'CLEAN GMFM.pdf') },
+          { name: 'Gross Motor Function Measure.pdf', url: pdf('Person 2', 'Gross Motor Function Measure (GMFM)', 'Gross Motor Function Measure.pdf') },
+        ],
+      },
+      { name: 'Hoehn Yahr Classification of Disability', files: [] },
+      { name: 'House Brackmann Scale', files: [] },
+      { name: 'Katz Index of Independence in ADL', files: [] },
+      { name: 'Knee Injury and Osteoarthritis Outcome Score (KOOS)', files: [] },
+      { name: 'Lawton IADL', files: [] },
+      { name: 'Lower Extremity Functional Scale (LEFS)', files: [] },
+      { name: 'McGill Pain Questionnaire (MGQ)', files: [] },
+      { name: 'Mini Cog', files: [] },
+      { name: 'Mini Mental State Examination (MMSE)', files: [] },
+    ],
+  },
+  {
+    name: 'Person 3',
+    folders: [
+      {
+        name: 'Modified Ashworth Scale (MAS)',
+        files: [
+          { name: 'Modified Ashworth Scale Marked.pdf', url: pdf('Person 3', 'Modified Ashworth Scale (MAS)', 'Modified Ashworth Scale Marked.pdf') },
+          { name: 'Modified Ashworth Scale.pdf', url: pdf('Person 3', 'Modified Ashworth Scale (MAS)', 'Modified Ashworth Scale.pdf') },
+        ],
+      },
+      {
+        name: 'Modified Fatigue Impact Scale (MFIS)',
+        files: [
+          { name: 'Modified Fatigue Impact Scale (MFIS) Marked.pdf', url: pdf('Person 3', 'Modified Fatigue Impact Scale (MFIS)', 'Modified Fatigue Impact Scale (MFIS) Marked.pdf') },
+          { name: 'Modified Fatigue Impact Scale (MFIS).pdf', url: pdf('Person 3', 'Modified Fatigue Impact Scale (MFIS)', 'Modified Fatigue Impact Scale (MFIS).pdf') },
+        ],
+      },
+      {
+        name: 'Modified Oswestry Disability Index (MODI)',
+        files: [
+          { name: 'Modified Oswestry Disability Index (MODI) Marked.pdf', url: pdf('Person 3', 'Modified Oswestry Disability Index (MODI)', 'Modified Oswestry Disability Index (MODI) Marked.pdf') },
+          { name: 'Modified Oswestry Disability Index (MODI).pdf', url: pdf('Person 3', 'Modified Oswestry Disability Index (MODI)', 'Modified Oswestry Disability Index (MODI).pdf') },
+        ],
+      },
+      {
+        name: 'Neck Disability Index (NDI)',
+        files: [
+          { name: 'Neck Disability Index (NDI) Marked.pdf', url: pdf('Person 3', 'Neck Disability Index (NDI)', 'Neck Disability Index (NDI) Marked.pdf') },
+          { name: 'Neck Disability Index (NDI).pdf', url: pdf('Person 3', 'Neck Disability Index (NDI)', 'Neck Disability Index (NDI).pdf') },
+        ],
+      },
+      {
+        name: 'Numeric Pain Scale (NPS)',
+        files: [
+          { name: 'Numeric Pain Scale (NPS) Marked.pdf', url: pdf('Person 3', 'Numeric Pain Scale (NPS)', 'Numeric Pain Scale (NPS) Marked.pdf') },
+          { name: 'Numeric Pain Scale (NPS).pdf', url: pdf('Person 3', 'Numeric Pain Scale (NPS)', 'Numeric Pain Scale (NPS).pdf') },
+        ],
+      },
+      {
+        name: 'Pain Catastrophizing Scale (PCS)',
+        files: [
+          { name: 'Pain Catastrophizing Scale (PCS) Marked.pdf', url: pdf('Person 3', 'Pain Catastrophizing Scale (PCS)', 'Pain Catastrophizing Scale (PCS) Marked.pdf') },
+          { name: 'Pain Catastrophizing Scale (PCS).pdf', url: pdf('Person 3', 'Pain Catastrophizing Scale (PCS)', 'Pain Catastrophizing Scale (PCS).pdf') },
+        ],
+      },
+      {
+        name: 'Pediatrics Quality of Life Inventory ( PedsQL)',
+        files: [
+          { name: 'Pediatric Quality of Life Inventory (PedsQL) Marked.pdf', url: pdf('Person 3', 'Pediatrics Quality of Life Inventory ( PedsQL)', 'Pediatric Quality of Life Inventory (PedsQL) Marked.pdf') },
+          { name: 'Pediatric Quality of Life Inventory (PedsQL).pdf', url: pdf('Person 3', 'Pediatrics Quality of Life Inventory ( PedsQL)', 'Pediatric Quality of Life Inventory (PedsQL).pdf') },
+        ],
+      },
+      {
+        name: 'Quebec Back Pain Disability Scale (QBPDS)',
+        files: [
+          { name: 'Quebec Back Pain Disability Scale (QBPDS) Marked.pdf', url: pdf('Person 3', 'Quebec Back Pain Disability Scale (QBPDS)', 'Quebec Back Pain Disability Scale (QBPDS) Marked.pdf') },
+          { name: 'Quebec Back Pain Disability Scale (QBPDS).pdf', url: pdf('Person 3', 'Quebec Back Pain Disability Scale (QBPDS)', 'Quebec Back Pain Disability Scale (QBPDS).pdf') },
+        ],
+      },
+      {
+        name: 'Quick DASH',
+        files: [
+          { name: 'Quick DASH Marked.pdf', url: pdf('Person 3', 'Quick DASH', 'Quick DASH Marked.pdf') },
+          { name: 'Quick DASH.pdf', url: pdf('Person 3', 'Quick DASH', 'Quick DASH.pdf') },
+        ],
+      },
+      {
+        name: 'Ranchos Los Amigos Gait',
+        files: [
+          { name: 'Ranchos Los Amigos Gait Marked.pdf', url: pdf('Person 3', 'Ranchos Los Amigos Gait', 'Ranchos Los Amigos Gait Marked.pdf') },
+          { name: 'Ranchos Los Amigos Gait.pdf', url: pdf('Person 3', 'Ranchos Los Amigos Gait', 'Ranchos Los Amigos Gait.pdf') },
+        ],
+      },
+      {
+        name: 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS)',
+        files: [
+          { name: 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS) Marked.pdf', url: pdf('Person 3', 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS)', 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS) Marked.pdf') },
+          { name: 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS).pdf', url: pdf('Person 3', 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS)', 'Ranchos Los Amigos Level of Cognitive Functioning Scale (LCFS).pdf') },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Person 4',
+    folders: [{ name: 'Western Ontario and McMaster', files: [] }],
+  },
+];
 
 function parseRomEndpoints(raw: unknown): number[] | undefined {
   const text = String(raw ?? '').trim();
@@ -63,6 +290,205 @@ function calcRomDiff(normalRaw: unknown, measuredRaw: unknown): string {
 
 function isOtherOption(val: string) {
   return val === 'Other' || val === 'Other: Specify' || val === 'Others: Specify';
+}
+
+function OutcomeMeasureFilesPanel({
+  folder,
+  onClose,
+}: {
+  folder: OutcomeMeasureFolder;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-[80] grid place-items-center bg-apex-navy/70 p-3 backdrop-blur-sm sm:p-6"
+      role="presentation"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="outcome-measure-files-heading"
+        className="max-h-[88vh] w-full max-w-2xl overflow-hidden rounded-[2rem] bg-slate-950 shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 id="outcome-measure-files-heading" className="font-display text-xl font-semibold text-white">
+              {folder.name}
+            </h3>
+            <p className="mt-1 text-[9px] text-slate-400">Files inside this folder</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${folder.name} files`}
+            className="rounded-full p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="max-h-[70vh] overflow-y-auto p-3 sm:p-5">
+          <div className="mb-2 hidden grid-cols-[minmax(0,1fr)_170px_110px] gap-4 px-3 text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:grid">
+            <span>Name</span>
+            <span>Date modified</span>
+            <span>Type</span>
+          </div>
+          <div className="space-y-1">
+            {folder.files.map(({ name, url }) => (
+              <button
+                type="button"
+                key={name}
+                aria-label={`Open ${name}`}
+                onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                className="grid w-full gap-2 rounded-xl px-3 py-3 text-left text-[11px] text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-teal sm:grid-cols-[minmax(0,1fr)_170px_110px] sm:items-center sm:gap-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Icon name="file" size={18} className="shrink-0 text-sky-400" />
+                  <span className="truncate font-medium">{name}</span>
+                </div>
+                <time className="text-[10px] text-slate-400 sm:text-[11px]">12/11/2026 1:27 AM</time>
+                <span className="text-[10px] text-slate-400 sm:text-[11px]">PDF file</span>
+              </button>
+            ))}
+            {!folder.files.length && (
+              <div className="rounded-xl border border-white/10 px-4 py-8 text-center text-[11px] text-slate-400">
+                No PDF files in this folder.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function OutcomeMeasurePersonPanel({
+  person,
+  onClose,
+}: {
+  person: OutcomeMeasurePerson;
+  onClose: () => void;
+}) {
+  const [selectedFolder, setSelectedFolder] = useState<OutcomeMeasureFolder | null>(null);
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] grid place-items-center bg-apex-navy/70 p-3 backdrop-blur-sm sm:p-6"
+      role="presentation"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="outcome-measure-person-heading"
+        className="max-h-[88vh] w-full max-w-3xl overflow-hidden rounded-[2rem] bg-slate-950 shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 id="outcome-measure-person-heading" className="font-display text-xl font-semibold text-white">
+              {person.name}
+            </h3>
+            <p className="mt-1 text-[9px] text-slate-400">Outcome measure folders</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${person.name} folders`}
+            className="rounded-full p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="max-h-[70vh] overflow-y-auto p-3 sm:p-5">
+          <div className="mb-2 hidden grid-cols-[minmax(0,1fr)_170px_110px] gap-4 px-3 text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:grid">
+            <span>Name</span>
+            <span>Date modified</span>
+            <span>Type</span>
+          </div>
+          <div className="space-y-1">
+            {person.folders.map((folder) => (
+              <button
+                type="button"
+                key={folder.name}
+                aria-label={`Open ${folder.name}`}
+                onClick={() => setSelectedFolder(folder)}
+                className="grid w-full gap-2 rounded-xl px-3 py-3 text-left text-[11px] text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-teal sm:grid-cols-[minmax(0,1fr)_170px_110px] sm:items-center sm:gap-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Icon name="folder" size={18} className="shrink-0 text-amber-400" />
+                  <span className="truncate font-medium">{folder.name}</span>
+                </div>
+                <time className="text-[10px] text-slate-400 sm:text-[11px]">12/11/2026 1:27 AM</time>
+                <span className="text-[10px] text-slate-400 sm:text-[11px]">File folder</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      {selectedFolder && (
+        <OutcomeMeasureFilesPanel folder={selectedFolder} onClose={() => setSelectedFolder(null)} />
+      )}
+    </div>
+  );
+}
+
+function OutcomeMeasureLibraryPanel({ onClose }: { onClose: () => void }) {
+  const [selectedPerson, setSelectedPerson] = useState<OutcomeMeasurePerson | null>(null);
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] grid place-items-center bg-apex-navy/65 p-3 backdrop-blur-sm sm:p-6"
+      role="presentation"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="outcome-measure-library-heading"
+        className="max-h-[88vh] w-full max-w-3xl overflow-hidden rounded-[2rem] bg-slate-950 shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 id="outcome-measure-library-heading" className="font-display text-xl font-semibold text-white">
+              Assessment Tools / Outcome Measures
+            </h3>
+            <p className="mt-1 text-[9px] text-slate-400">Uploaded outcome-measure folders</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close outcome measure folders"
+            className="rounded-full p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="max-h-[70vh] overflow-y-auto p-3 sm:p-5">
+          <div className="space-y-1">
+            {OUTCOME_MEASURE_PERSONS.map((person) => (
+              <button
+                type="button"
+                key={person.name}
+                aria-label={`Open ${person.name}`}
+                onClick={() => setSelectedPerson(person)}
+                className="grid w-full gap-2 rounded-xl px-3 py-3 text-left text-[11px] text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-teal sm:grid-cols-[minmax(0,1fr)_170px_110px] sm:items-center sm:gap-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Icon name="folder" size={18} className="shrink-0 text-amber-400" />
+                  <span className="truncate font-medium">{person.name}</span>
+                </div>
+                <time className="text-[10px] text-slate-400 sm:text-[11px]">12/11/2026 1:27 AM</time>
+                <span className="text-[10px] text-slate-400 sm:text-[11px]">File folder</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      {selectedPerson && (
+        <OutcomeMeasurePersonPanel person={selectedPerson} onClose={() => setSelectedPerson(null)} />
+      )}
+    </div>
+  );
 }
 
 export function classifyBmi(bmi: number): { label: string; range: string } | null {
@@ -214,6 +640,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const [mmtMuscle, setMmtMuscle] = useState<string>(mmtMuscles[0]?.muscleGroup ?? '');
   const [mmtSide, setMmtSide] = useState<string>('Right');
   const [mmtGrade, setMmtGrade] = useState<string>('5/5');
+  const [outcomeLibraryOpen, setOutcomeLibraryOpen] = useState(false);
 
   useEffect(() => {
     const joints = Object.keys(ROM_CATALOG[romRegion]);
@@ -254,10 +681,21 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     if (firstMuscle) setMmtMuscle(firstMuscle.muscleGroup);
   }, [mmtJoint, mmtRegion]);
 
-  const group = (title: string, children: any, sub?: string) => (
+  const group = (title: string, children: any, sub?: string, action?: ReactNode, blueTitle = false) => (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 text-apex-navy sm:p-5">
       <div className="mb-4">
-        <h4 className="text-xs font-bold text-apex-navy">{title}</h4>
+        <div className="flex items-center gap-2">
+          <h4
+            className={
+              blueTitle
+                ? 'rounded-xl bg-apex-blue px-3 py-2 text-xs font-bold text-white'
+                : 'text-xs font-bold text-apex-navy'
+            }
+          >
+            {title}
+          </h4>
+          {action}
+        </div>
         {sub && <p className="mt-1 text-[9px] leading-4 text-slate-500">{sub}</p>}
       </div>
       {children}
@@ -288,7 +726,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           rows={opts.rows}
           className="apex-input resize-y"
           value={v[key] ?? ''}
-          placeholder={opts.placeholder ?? `Enter ${label.toLowerCase()}…`}
+          placeholder={opts.placeholder ?? 'Enter clinical findings'}
           onChange={(e) => set(key, e.target.value)}
         />
       ) : (
@@ -526,52 +964,51 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       <div className="space-y-4">
         {group(
           'S.1 · Chief Complaint',
-          paragraphField('chiefComplaint', 'Enter clinical findings...', 5),
-          'Record the primary reason for seeking physical therapy.'
+          paragraphField('chiefComplaint', 'Enter clinical findings', 5)
         )}
         {group(
           'S.2 · History of Present Illness',
-          paragraphField('hpi', 'Enter clinical findings...', 5),
-          'Describe the onset, progression, and relevant history of the current condition.'
+          paragraphField('hpi', 'Enter clinical findings', 5)
         )}
         {group(
           'S.3 · Patient’s Goal(s)',
-          field('patientGoals', 'Patient goals', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' }),
-          'Document the goals identified by the patient.'
+          field('patientGoals', 'Patient goals', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
         )}
         {group(
           'S.4 · Prior Level of Function',
-          field('priorLevelFunction', 'Prior level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
+          field('priorLevelFunction', 'Prior level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
         )}
         {group(
           'S.5 · Current Level of Function',
-          field('currentLevelFunction', 'Current level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
+          field('currentLevelFunction', 'Current level of function', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
         )}
         {group(
           'S.6 · Social History',
-          field('socialHistory', 'Social history', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
+          field('socialHistory', 'Social history', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
         )}
         {group(
           'S.7 · Employment Status',
-          field('employmentStatus', 'Employment status', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings...' })
+          field('employmentStatus', 'Employment status', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
         )}
         {group(
           'S.8 · General Health Status',
-          <div className="grid gap-3 sm:grid-cols-2">
-            {field('generalHealthStatus', 'General health status', { rows: 2, hideLabel: true, placeholder: 'Enter clinical findings...' })}
-          </div>
+          field('generalHealthStatus', 'General health status', {
+            rows: 2,
+            hideLabel: true,
+            placeholder: 'Enter clinical findings',
+          })
         )}
         {group(
           'S.9 · Family Health History',
-          paragraphField('familyHealthHx', 'Enter clinical findings...', 5, 'familyHxSignificance')
+          paragraphField('familyHealthHx', 'Enter clinical findings', 5, 'familyHxSignificance')
         )}
         {group(
           'S.10 · Living Environment',
-          paragraphField('livingEnvironment', 'Enter clinical findings...', 5)
+          paragraphField('livingEnvironment', 'Enter clinical findings', 5)
         )}
         {group(
           'S.11 · Social / Health Habits',
-          paragraphField('socialHealthHabits', 'Enter clinical findings...', 5)
+          paragraphField('socialHealthHabits', 'Enter clinical findings', 5)
         )}
         {group(
           'S.12 · Medications',
@@ -811,7 +1248,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         </div>
         <input
           className="apex-input"
-          placeholder={`Remarks for ${title.toLowerCase()}…`}
+          placeholder="Enter clinical findings"
           value={systems[remarksKey] ?? ''}
           onChange={(e) => updateSystem(remarksKey, e.target.value)}
         />
@@ -889,7 +1326,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                       <span className="apex-label">Remarks</span>
                       <input
                         className="apex-input"
-                        placeholder="Remarks…"
+                        placeholder="Enter clinical findings"
                         value={bp.remarks ?? ''}
                         onChange={(e) => updateVital('BP', 'remarks', e.target.value)}
                       />
@@ -1167,7 +1604,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                       className="apex-input"
                       value={systems.edema ?? ''}
                       onChange={(e) => updateSystem('edema', e.target.value)}
-                      placeholder="Enter clinical findings…"
+                      placeholder="Enter clinical findings"
                     />
                   </label>
                 </div>
@@ -1260,7 +1697,9 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             {/* Neuromuscular immediately after Height & Weight */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 text-apex-navy sm:p-3">
               <div className="mb-2 flex items-center justify-between gap-2 px-2 py-1">
-                <span className="text-xs font-bold text-apex-navy">Neuromuscular</span>
+                <span className="rounded-xl bg-apex-blue px-3 py-2 text-xs font-bold text-white">
+                  0.1.4 · Neuromuscular
+                </span>
                 <select
                   aria-label="Neuromuscular status"
                   className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-apex-navy"
@@ -1315,31 +1754,33 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 ))}
                 <div className="border-t border-slate-200 pt-2">
                   {([
-                    ['communication', 'Communication'],
-                    ['affect', 'Affect'],
-                    ['cognition', 'Cognition'],
-                    ['learningBarriers', 'Learning Barriers'],
-                    ['learningStyle', 'Learning Style'],
-                    ['educationNeeds', 'Education Needs'],
-                  ] as const).map(([key, label]) => (
+                      ['communication', 'Communication'],
+                      ['affect', 'Affect'],
+                      ['cognition', 'Cognition'],
+                      ['learningBarriers', 'Learning Barriers'],
+                      ['learningStyle', 'Learning Style'],
+                      ['educationNeeds', 'Education Needs'],
+                    ] as const).map(([key, label], index) => (
                     <div key={key} className="mb-2 rounded-xl border border-slate-100 bg-white p-3 last:mb-0">
-                      <h4 className="text-[11px] font-bold text-apex-navy">{label}</h4>
-                      <label className="mt-1 block">
-                        <span className="apex-label">Remarks</span>
+                        <h4 className="rounded-xl bg-apex-blue px-3 py-2 text-[11px] font-bold text-white">
+                          0.1.{index + 5} · {label}
+                        </h4>
                         <textarea
                           rows={2}
-                          className="apex-input resize-y"
+                          className="apex-input mt-2 resize-y"
                           placeholder="Enter clinical findings"
                           value={systems[key] ?? ''}
                           onChange={(e) => updateSystem(key, e.target.value)}
                         />
-                      </label>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          undefined,
+          undefined,
+          true
         )}
 
         <div className="rounded-xl bg-apex-navy px-4 py-3 text-white">
@@ -1411,7 +1852,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   <input
                     aria-label={`Other observation name ${index + 1}`}
                     className="apex-input font-bold"
-                    placeholder="Other observational finding"
+                    placeholder="Enter clinical findings"
                     value={finding.finding ?? ''}
                     onChange={(e) => updateOtherFinding(index, 'finding', e.target.value)}
                   />
@@ -1453,7 +1894,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 <textarea
                   rows={2}
                   className="apex-input resize-y"
-                  placeholder="Enter additional observations"
+                  placeholder="Enter clinical findings"
                   value={obs.notes}
                   onChange={(e) => updateObs('notes', e.target.value)}
                 />
@@ -1484,13 +1925,20 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 onSpecifyChange={(val) => updatePalp('temperatureSpecify', val)}
               />
             </div>
-            <div className="space-y-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               {(palpComponents.length ? palpComponents : [
                 { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
                 { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
                 { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
               ]).map((component: any, idx: number) => (
-                <div key={component.id ?? idx} className="grid items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-[180px_1fr]">
+                <div
+                  key={component.id ?? idx}
+                  className={`grid items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 ${
+                    palpComponents.length
+                      ? 'grid-cols-[minmax(0,1fr)_auto_auto]'
+                      : 'grid-cols-[minmax(0,1fr)_auto]'
+                  }`}
+                >
                   <input
                     aria-label="Palpation component"
                     className="apex-input"
@@ -1524,7 +1972,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   {palpComponents.length > 0 && (
                     <button
                       type="button"
-                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 sm:col-start-2"
+                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                       onClick={() => updatePalp('components', palpComponents.filter((_, i) => i !== idx))}
                     >
                       <Icon name="close" size={13} />
@@ -1532,28 +1980,28 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                   )}
                 </div>
               ))}
-              <button
-                type="button"
-                className="apex-btn-ghost px-3 py-1.5 text-[9px]"
-                onClick={() => updatePalp('components', [
-                  ...(palpComponents.length ? palpComponents : [
-                    { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
-                    { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
-                    { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
-                  ]),
-                  { id: `component-${Date.now()}`, name: '', status: '' },
-                ])}
-              >
-                <Icon name="plus" size={12} />
-                Add Palpation Component
-              </button>
             </div>
+            <button
+              type="button"
+              className="apex-btn-ghost px-3 py-1.5 text-[9px]"
+              onClick={() => updatePalp('components', [
+                ...(palpComponents.length ? palpComponents : [
+                  { id: 'spasm', name: 'Muscle Spasm', status: palp.spasm ?? '' },
+                  { id: 'tenderness', name: 'Tenderness', status: palp.tenderness ?? '' },
+                  { id: 'edema', name: 'Edema', status: palp.edema ?? '' },
+                ]),
+                { id: `component-${Date.now()}`, name: '', status: '' },
+              ])}
+            >
+              <Icon name="plus" size={12} />
+              Add Palpation Component
+            </button>
             <label className="block">
               <span className="apex-label">Palpation Notes</span>
               <textarea
                 rows={2}
                 className="apex-input"
-                placeholder="Enter palpation findings and anatomical landmarks…"
+                placeholder="Enter clinical findings"
                 value={palp.notes ?? ''}
                 onChange={(e) => updatePalp('notes', e.target.value)}
               />
@@ -1631,51 +2079,6 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 </div>
               )}
 
-              <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <label className="block">
-                  <span className="apex-label">AROM</span>
-                  <input
-                    className="apex-input"
-                    placeholder={`e.g. ${romMovementSpec?.normal ?? '0–90°'}`}
-                    value={romArom}
-                    onChange={(e) => setRomArom(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  <span className="apex-label">PROM</span>
-                  <input
-                    className="apex-input"
-                    placeholder={`e.g. ${romMovementSpec?.normal ?? '0–90°'}`}
-                    value={romProm}
-                    onChange={(e) => setRomProm(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  <span className="apex-label">Normal</span>
-                  <input
-                    className="apex-input"
-                    value={romNormal}
-                    onChange={(e) => setRomNormal(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  <span className="apex-label">AROM Diff</span>
-                  <input className="apex-input bg-slate-100 font-semibold" readOnly value={romAromDiff} placeholder="Auto" />
-                </label>
-                <label className="block">
-                  <span className="apex-label">PROM Diff</span>
-                  <input className="apex-input bg-slate-100 font-semibold" readOnly value={romPromDiff} placeholder="Auto" />
-                </label>
-                <SelectWithSpecify
-                  label="End-Feel"
-                  value={romEndFeel}
-                  specifyValue={romEndFeelSpec}
-                  options={ROM_END_FEEL_OPTIONS}
-                  onChange={setRomEndFeel}
-                  onSpecifyChange={setRomEndFeelSpec}
-                />
-              </div>
-
               <div className="mt-3 flex justify-end">
                 <button type="button" onClick={addRomEntry} className="apex-btn-primary px-4 py-2 text-[10px]">
                   <Icon name="plus" size={13} />
@@ -1689,54 +2092,18 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 <table className="w-full min-w-[680px] border-collapse text-left">
                   <thead>
                     <tr className="bg-slate-50">
-                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Motion</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">Normal</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">AROM Diff</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">PROM Diff</th>
-                      <th className="border-b border-slate-100 px-2 py-2 text-[8px] font-bold uppercase text-slate-500">End-Feel</th>
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Side</th>
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Joint</th>
+                      <th className="border-b border-slate-100 px-3 py-2 text-[8px] font-bold uppercase text-slate-500">Movement</th>
                       <th className="w-8 border-b border-slate-100" />
                     </tr>
                   </thead>
                   <tbody>
                     {romRows.map((row, idx) => (
                       <tr key={row.id ?? idx} className="border-b border-slate-50 last:border-0">
-                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.motion}</td>
-                        <td className="p-1.5">
-                          <input
-                            aria-label="AROM"
-                            className="apex-input w-20 px-2 py-1 text-[10px]"
-                            value={row.arom ?? ''}
-                            onChange={(e) => updateRomRow(idx, 'arom', e.target.value)}
-                          />
-                        </td>
-                        <td className="p-1.5">
-                          <input
-                            aria-label="PROM"
-                            className="apex-input w-20 px-2 py-1 text-[10px]"
-                            value={row.prom ?? ''}
-                            onChange={(e) => updateRomRow(idx, 'prom', e.target.value)}
-                          />
-                        </td>
-                        <td className="p-1.5 text-[10px] font-semibold text-slate-600">{row.normal}</td>
-                        <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.aromDiff || '—'}</td>
-                        <td className="p-1.5 text-[10px] font-bold text-apex-blue">{row.promDiff || '—'}</td>
-                        <td className="p-1.5">
-                          <select
-                            aria-label="End-Feel"
-                            className="apex-input min-w-24 px-2 py-1 text-[10px]"
-                            value={ROM_END_FEEL_OPTIONS.includes(row.endFeel) ? row.endFeel : ''}
-                            onChange={(e) => updateRomRow(idx, 'endFeel', e.target.value)}
-                          >
-                            <option value="">{row.endFeel || '—'}</option>
-                            {ROM_END_FEEL_OPTIONS.map((o) => (
-                              <option key={o} value={o}>
-                                {o}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
+                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.side || '—'}</td>
+                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.jointArea || '—'}</td>
+                        <td className="px-3 py-2 text-[10px] font-semibold text-apex-navy">{row.movement || '—'}</td>
                         <td className="px-1">
                           <button
                             type="button"
@@ -1755,7 +2122,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             )}
             <div className="mt-3">{field('romSignificance', 'ROM Significance', { rows: 2 })}</div>
           </>,
-          'Select Body Region, Joint/Area, and Movement; enter AROM/PROM to compute N° − measured difference automatically.'
+          'Select Body Region, Joint/Area, and Movement, then add an ROM entry.'
         )}
 
         {/* O.2.4 · Manual Muscle Testing (MMT) */}
@@ -1764,17 +2131,26 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           <>
             <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
               <div className="mb-3 text-[11px] font-bold text-apex-navy">Configure Muscle Group Entry</div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <label className="block">
-                  <span className="apex-label">Body Region</span>
-                  <select className="apex-input" value={mmtRegion} onChange={(e) => setMmtRegion(e.target.value as BodyRegion)}>
-                    {BODY_REGIONS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="mb-3">
+                <span className="apex-label">Body Region</span>
+                <div className="flex flex-wrap gap-2">
+                  {BODY_REGIONS.map((region) => (
+                    <button
+                      key={region}
+                      type="button"
+                      onClick={() => setMmtRegion(region)}
+                      className={`rounded-lg border px-3 py-1.5 text-[10px] font-bold ${
+                        mmtRegion === region
+                          ? 'border-apex-navy bg-apex-navy text-white'
+                          : 'border-slate-200 bg-white text-apex-navy hover:border-apex-teal'
+                      }`}
+                    >
+                      {region}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="block">
                   <span className="apex-label">Joint / Area</span>
                   <select className="apex-input" value={mmtJoint} onChange={(e) => setMmtJoint(e.target.value)}>
@@ -1954,7 +2330,17 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             { key: 'total', label: 'Total' },
             { key: 'scoringReference', label: 'Scoring reference' },
             { key: 'significance', label: 'Significance' },
-          ])
+          ]),
+          undefined,
+          <button
+            type="button"
+            aria-label="Open outcome measure folders"
+            title="Open outcome measure folders"
+            onClick={() => setOutcomeLibraryOpen(true)}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-apex-blue transition hover:border-apex-teal hover:bg-apex-teal/10 hover:text-apex-teal"
+          >
+            <Icon name="folder" size={15} />
+          </button>
         )}
         {group(
           'O.2.9 · Additional Tests and Measures',
@@ -1986,6 +2372,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             <div className="mt-3">{field('additionalTestsNotes', 'Additional findings / notes', { rows: 3 })}</div>
           </>
         )}
+        {outcomeLibraryOpen && <OutcomeMeasureLibraryPanel onClose={() => setOutcomeLibraryOpen(false)} />}
       </div>
     );
   }
