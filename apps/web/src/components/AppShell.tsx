@@ -60,7 +60,11 @@ export function AppShell() {
         { to: '/reviews', label: 'Documentation Review', icon: ClipboardCheck },
         { to: '/calendar', label: 'Task Calendar', icon: Calendar },
       ]
-    : [...links, { to: '/calendar', label: 'Task Calendar', icon: Calendar }];
+    : [
+        ...links,
+        { to: '/students', label: 'Clinical Instructor', icon: Users },
+        { to: '/calendar', label: 'Task Calendar', icon: Calendar },
+      ];
 
   const title = navLinks.find((l) => location.pathname.startsWith(l.to))?.label ?? 'APEX';
   const doLogout = async () => {

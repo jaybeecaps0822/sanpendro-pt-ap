@@ -5,7 +5,7 @@ import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
 import { asyncHandler } from '../middleware/error';
 import { httpError } from '../lib/http';
 export const patientDraftsRouter=Router();patientDraftsRouter.use(requireAuth,requireRole('STUDENT'));
-const draftSchema=z.object({id:z.string().uuid().optional(),form:z.record(z.any()),notes:z.record(z.any()),currentStep:z.number().int().min(1).max(8)});
+const draftSchema=z.object({id:z.string().uuid().optional(),form:z.record(z.string(),z.any()),notes:z.record(z.string(),z.any()),currentStep:z.number().int().min(1).max(8)});
 patientDraftsRouter.get('/',asyncHandler(async(req:AuthedRequest,res)=>{const rows=await prisma.patientDraft.findMany({where:{ownerId:req.user!.id},orderBy:{updatedAt:'desc'},take:20});res.json(rows)}));
 patientDraftsRouter.get('/latest',asyncHandler(async(req:AuthedRequest,res)=>{const row=await prisma.patientDraft.findFirst({where:{ownerId:req.user!.id},orderBy:{updatedAt:'desc'}});res.json(row)}));
 patientDraftsRouter.get('/:id',asyncHandler(async(req:AuthedRequest,res)=>{const row=await prisma.patientDraft.findFirst({where:{id:req.params.id,ownerId:req.user!.id}});if(!row)throw httpError(404,'Draft not found');res.json(row)}));

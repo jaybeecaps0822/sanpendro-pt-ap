@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyBmi } from './ClinicalSectionEditor';
+import { classifyBmi, classifyGestationalAge } from './ClinicalSectionEditor';
 
 describe('classifyBmi', () => {
   it.each([
@@ -13,6 +13,28 @@ describe('classifyBmi', () => {
     [40, 'Obese, Class III', '≥40.0'],
   ])('classifies BMI %s using the matching adult range', (bmi, label, range) => {
     expect(classifyBmi(bmi)).toEqual({ label, range });
+  });
+
+  describe('classifyGestationalAge', () => {
+    it('keeps the computed fields empty when no age is entered', () => {
+      expect(classifyGestationalAge(0, 0)).toEqual({ totalDays: '', classification: '' });
+    });
+
+    it.each([
+      [36, 6, 'Preterm'],
+      [37, 0, 'Early Term'],
+      [38, 6, 'Early Term'],
+      [39, 0, 'Full Term'],
+      [40, 6, 'Full Term'],
+      [41, 0, 'Late Term'],
+      [41, 6, 'Late Term'],
+      [42, 0, 'Postterm'],
+    ])('classifies %s weeks and %s days as %s', (weeks, days, label) => {
+      expect(classifyGestationalAge(weeks, days)).toEqual({
+        totalDays: weeks * 7 + days,
+        classification: label,
+      });
+    });
   });
 
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('does not classify invalid BMI %s', (bmi) => {

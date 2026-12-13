@@ -17,6 +17,7 @@ export type User = {
   age?: number | null;
   birthday?: string | null;
   contactNumber?: string | null;
+  invitationCode?: string | null;
   clinicalInstructor?: { id: string; firstName: string; lastName: string; email: string } | null;
 };
 

@@ -72,7 +72,7 @@ patientsRouter.get('/', asyncHandler(async (req: AuthedRequest, res) => {
 
 patientsRouter.post('/', requireRole('STUDENT'), asyncHandler(async (req: AuthedRequest, res) => {
   const input = patientSchema.parse(req.body);
-  const initialNotes = z.object({ SUBJECTIVE: z.record(z.any()).optional(), OBJECTIVE: z.record(z.any()).optional(), ASSESSMENT: z.record(z.any()).optional(), PLAN: z.record(z.any()).optional() }).optional().parse(req.body.initialNotes);
+  const initialNotes = z.object({ SUBJECTIVE: z.record(z.string(), z.any()).optional(), OBJECTIVE: z.record(z.string(), z.any()).optional(), ASSESSMENT: z.record(z.string(), z.any()).optional(), PLAN: z.record(z.string(), z.any()).optional() }).optional().parse(req.body.initialNotes);
   const last = await prisma.patient.findFirst({ where: { patientCode: { startsWith: 'PT-' } }, orderBy: { patientCode: 'desc' }, select: { patientCode: true } });
   const nextNum = Math.max(1, Number(last?.patientCode?.slice(3) ?? 0) + 1);
   const patientCode = `PT-${String(nextNum).padStart(4, '0')}`;

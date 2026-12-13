@@ -32,6 +32,7 @@ async function main() {
     data: {
       firstName: 'Maria', lastName: 'Santos', email: 'instructor@sanpedro.edu.ph',
       role: Role.CLINICAL_INSTRUCTOR, studentFacultyId: 'FAC-0042', cohort: 'PT Faculty',
+      invitationCode: 'APEXCI01',
       passwordHash: hash, emailVerifiedAt: now, avatarSeed: 'ms',
     },
   });

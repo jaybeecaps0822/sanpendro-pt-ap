@@ -1302,11 +1302,7 @@ export function PatientDetailPage() {
   const [content, setContent] = useState<Record<string, any>>({});
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [reviewTarget, setReviewTarget] = useState<{
-    id: string;
-    decision: 'complete' | 'return';
-  } | null>(null);
-  const [reviewComment, setReviewComment] = useState('');
+  const [reviewComments, setReviewComments] = useState<Record<string, string>>({});
   const [activeSection, setActiveSection] = useState('SUBJECTIVE');
   const [historyNote, setHistoryNote] = useState<string | null>(null);
 
@@ -1369,8 +1365,11 @@ export function PatientDetailPage() {
       toast(
         decision === 'complete' ? 'Marked as reviewed.' : 'Returned to student for revision.',
       );
-      setReviewTarget(null);
-      setReviewComment('');
+      setReviewComments((comments) => {
+        const next = { ...comments };
+        delete next[noteId];
+        return next;
+      });
     } catch (e: any) {
       toast(e.message, 'error');
     }
@@ -1599,28 +1598,45 @@ export function PatientDetailPage() {
                   )}
 
                   {ci && note.status === 'SUBMITTED_FOR_REVIEW' && (
-                    <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewTarget({ id: note.id, decision: 'return' });
-                          setReviewComment('');
-                        }}
-                        className="apex-btn-ghost border border-rose-200 px-4 py-2 text-[10px] text-rose-700"
-                      >
-                        Return for revision
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewTarget({ id: note.id, decision: 'complete' });
-                          setReviewComment('');
-                        }}
-                        className="apex-btn-primary px-4 py-2 text-[10px]"
-                      >
-                        Mark as reviewed
-                        <Icon name="check" size={13} />
-                      </button>
+                    <div className="border-t border-slate-100 pt-3">
+                      <label className="block" htmlFor={`review-comment-${note.id}`}>
+                        <span className="apex-label">Instructor comment (optional)</span>
+                        <textarea
+                          id={`review-comment-${note.id}`}
+                          rows={4}
+                          maxLength={2000}
+                          className="apex-input resize-y"
+                          value={reviewComments[note.id] ?? ''}
+                          onChange={(e) =>
+                            setReviewComments((comments) => ({
+                              ...comments,
+                              [note.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Add comments or actionable feedback for the student…"
+                        />
+                      </label>
+                      <p className="mt-1 text-[9px] text-slate-400">
+                        A comment is required when returning this submission for revision.
+                      </p>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={!reviewComments[note.id]?.trim()}
+                          onClick={() => review(note.id, 'return', reviewComments[note.id] ?? '')}
+                          className="apex-btn-ghost border border-rose-200 px-4 py-2 text-[10px] text-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Return for revision
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => review(note.id, 'complete', reviewComments[note.id] ?? '')}
+                          className="apex-btn-primary px-4 py-2 text-[10px]"
+                        >
+                          Mark as reviewed
+                          <Icon name="check" size={13} />
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1630,61 +1646,6 @@ export function PatientDetailPage() {
       </div>
 
       {historyNote && <RevisionHistory noteId={historyNote} onClose={() => setHistoryNote(null)} />}
-
-      {reviewTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="review-dialog-title"
-            className="w-full max-w-lg rounded-[2rem] bg-white p-6 text-apex-navy shadow-2xl"
-          >
-            <h3 id="review-dialog-title" className="font-display text-xl font-semibold">
-              {reviewTarget.decision === 'return' ? 'Return for revision' : 'Mark as reviewed'}
-            </h3>
-            <p className="mt-1 text-[10px] leading-5 text-slate-500">
-              {reviewTarget.decision === 'return'
-                ? 'Provide clear feedback for the student. A comment is required.'
-                : 'Add an optional review comment for the student.'}
-            </p>
-            <label className="mt-4 block">
-              <span className="apex-label">
-                Instructor comment {reviewTarget.decision === 'return' ? '*' : '(optional)'}
-              </span>
-              <textarea
-                autoFocus
-                rows={5}
-                maxLength={2000}
-                className="apex-input resize-y"
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Write actionable feedback…"
-              />
-            </label>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setReviewTarget(null)}
-                className="apex-btn-ghost px-4 py-2 text-xs"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => review(reviewTarget.id, reviewTarget.decision, reviewComment)}
-                disabled={reviewTarget.decision === 'return' && !reviewComment.trim()}
-                className={`px-4 py-2 text-xs ${
-                  reviewTarget.decision === 'return'
-                    ? 'rounded-full bg-rose-600 font-bold text-white'
-                    : 'apex-btn-primary'
-                }`}
-              >
-                {reviewTarget.decision === 'return' ? 'Return to student' : 'Confirm review'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="rounded-2xl border border-apex-teal/40 bg-apex-teal/15 p-4 text-[10px] leading-5 text-slate-200">
         <strong>Clinical integrity notice:</strong> APEX does not generate clinical content. Enter

@@ -437,7 +437,14 @@ export function exportPatientRecordToPdf(
       }
 
       const subjectiveSections: [string, [string, string][]][] = [
-        ['S.3 · Patient Goal(s)', [['Patient Goals', valOrDash(c.patientGoals)]]],
+        [
+          'S.3 · Patient Goal(s)',
+          [
+            ['Patient Goals', valOrDash(c.patientGoals)],
+            ['Informant Goals', valOrDash(c.informantGoals)],
+            ['Family Goals', valOrDash(c.familyGoals)],
+          ],
+        ],
         ['S.4 · Prior Level of Function', [['Prior Level of Function', valOrDash(c.priorLevelFunction)]]],
         ['S.5 · Current Level of Function', [['Current Level of Function', valOrDash(c.currentLevelFunction)]]],
         ['S.6 · Social History', [['Social History', valOrDash(c.socialHistory)]]],
@@ -487,8 +494,35 @@ export function exportPatientRecordToPdf(
       const le = c.livingEnvironment ?? {};
       if (hasAnyData(le)) {
         y = drawSubheading(doc, y, 'S.10 · Living Environment');
-        const livingText = le.text || Object.values(le).filter(Boolean).join(' ');
-        y = renderKeyValuePairs(doc, y, [['Living Environment', valOrDash(livingText)]], 1);
+        y = renderKeyValuePairs(
+          doc,
+          y,
+          [
+            ['Type of Residence', valOrDash(le.residenceType)],
+            ['Number of Storeys', valOrDash(le.numberStoreys)],
+            ['Living Arrangement', valOrDash(le.livingArrangement)],
+            ['Bedroom Location', valOrDash(le.bedroomLocation)],
+            ['Lives With', valOrDash(le.livesWith)],
+            ['Primary Caregiver / Support Person', valOrDash(le.primaryCaregiverSupport)],
+            ['Environmental Barriers / Accessibility', valOrDash(le.environmentalBarriers)],
+            ['Additional Notes', valOrDash(le.additionalNotes)],
+          ],
+          1,
+        );
+        const mobilityRows = filterNonEmptyRows(le.mobilityDistances);
+        if (mobilityRows.length) {
+          y = renderDataTable(
+            doc,
+            y,
+            ['From', 'To', 'Distance', 'Unit'],
+            mobilityRows.map((row) => [
+              valOrDash(row.from),
+              valOrDash(row.to),
+              valOrDash(row.distance),
+              valOrDash(row.unit),
+            ]),
+          );
+        }
       }
 
       const sh = c.socialHealthHabits ?? {};

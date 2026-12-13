@@ -79,6 +79,7 @@ export function createMockPrisma() {
       contactNumber: null,
       timezone: 'Asia/Manila',
       clinicalInstructorId: null,
+      invitationCode: 'APEXCI01',
       emailVerifiedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -566,6 +567,7 @@ export function createMockPrisma() {
           record.cohort = record.cohort ?? null;
           record.emailVerifiedAt = record.emailVerifiedAt ?? null;
           record.clinicalInstructorId = record.clinicalInstructorId ?? null;
+          record.invitationCode = record.invitationCode ?? null;
           record.avatarSeed = record.avatarSeed ?? null;
           record.timezone = record.timezone ?? 'Asia/Manila';
         } else if (modelName === 'patient') {

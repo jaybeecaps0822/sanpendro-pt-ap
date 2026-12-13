@@ -4,7 +4,7 @@ export function Brand({ light = false, compact = false }: { light?: boolean; com
   return (
     <div className={compact ? 'flex items-center' : 'flex flex-col items-start'}>
       <div
-        className={`inline-flex items-center justify-center bg-white ${
+        className={`inline-flex items-center justify-center bg-black ${
           compact
             ? 'rounded-xl px-2.5 py-1.5 shadow-sm ring-1 ring-slate-200/80'
             : 'rounded-2xl px-3.5 py-2 shadow-sm ring-1 ring-black/5'

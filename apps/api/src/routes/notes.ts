@@ -9,7 +9,7 @@ import { httpError } from '../lib/http';
 
 export const notesRouter = Router();
 notesRouter.use(requireAuth);
-const saveSchema = z.object({ content: z.record(z.any()), action: z.enum(['save', 'submit']).default('save') });
+const saveSchema = z.object({ content: z.record(z.string(), z.any()), action: z.enum(['save', 'submit']).default('save') });
 
 async function assertNoteAccess(noteId: string, req: AuthedRequest) {
   const note = await prisma.soapNote.findUnique({ where: { id: noteId }, include: { patient: true } });

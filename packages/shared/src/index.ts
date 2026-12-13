@@ -572,8 +572,12 @@ const textValue = z.string().max(5000).optional().default('');
 const rowText = z.object({ id: z.string().optional() }).catchall(z.union([z.string().max(1000), z.number(), z.boolean(), z.null()]));
 const rowArray = z.array(rowText).max(250).default([]);
 export const subjectiveContentSchema = z.object({
-  chiefComplaint: z.object({ text: textValue, verbatim: textValue, notes: textValue }).default({}),
-  hpi: z.object({ text: textValue, onset: textValue, mechanism: textValue, location: textValue, duration: textValue, frequency: textValue, character: textValue, aggravating: textValue, relieving: textValue, nprs: z.union([z.number().min(0).max(10), z.literal(''), z.undefined()]), irritability: textValue, chronological: textValue, previousConsultations: textValue, previousTreatments: textValue, additional: textValue }).passthrough().default({}),
+  chiefComplaint: z.object({ text: textValue, verbatim: textValue, notes: textValue }).default(() => ({ text: '', verbatim: '', notes: '' })),
+  hpi: z.object({ text: textValue, onset: textValue, mechanism: textValue, location: textValue, duration: textValue, frequency: textValue, character: textValue, aggravating: textValue, relieving: textValue, nprs: z.union([z.number().min(0).max(10), z.literal(''), z.undefined()]), irritability: textValue, chronological: textValue, previousConsultations: textValue, previousTreatments: textValue, additional: textValue }).passthrough().default(() => ({
+    text: '', onset: '', mechanism: '', location: '', duration: '', frequency: '', character: '',
+    aggravating: '', relieving: '', nprs: undefined, irritability: '', chronological: '',
+    previousConsultations: '', previousTreatments: '', additional: '',
+  })),
   patientGoals: textValue, priorLevelFunction: textValue, currentLevelFunction: textValue,
   socialHistory: textValue, employmentStatus: textValue, generalHealthStatus: textValue,
   familyHealthHx: z
@@ -583,21 +587,36 @@ export const subjectiveContentSchema = z.object({
       z.string().max(5000),
     ])
     .default(SEED_FAMILY_CONDITIONS.map((condition) => ({ condition, patient: '−', paternal: '−', maternal: '−' }))), familyHxSignificance: textValue,
-  livingEnvironment: z.object({ residenceType: textValue, layout: textValue, stairs: textValue, accessibility: textValue, barriers: textValue, notes: textValue }).passthrough().default({}),
-  socialHealthHabits: z.object({ smoking: textValue, alcohol: textValue, diet: textValue, physicalActivity: textValue, notes: textValue }).passthrough().default({}),
+  livingEnvironment: z.object({ residenceType: textValue, layout: textValue, stairs: textValue, accessibility: textValue, barriers: textValue, notes: textValue }).passthrough().default(() => ({
+    residenceType: '', layout: '', stairs: '', accessibility: '', barriers: '', notes: '',
+  })),
+  socialHealthHabits: z.object({ smoking: textValue, alcohol: textValue, diet: textValue, physicalActivity: textValue, notes: textValue }).passthrough().default(() => ({
+    smoking: '', alcohol: '', diet: '', physicalActivity: '', notes: '',
+  })),
   medications: rowArray, pastMedicalSurgicalHistory: rowArray, otherAncillaryProcedures: rowArray,
 }).passthrough();
 export const objectiveContentSchema = z.object({
-  systemsReview: z.object({ cardiovascularPulmonary: z.any().optional(), integumentary: z.any().optional(), musculoskeletal: z.any().optional(), neuromuscular: z.any().optional(), communication: textValue, affect: textValue, cognition: textValue, learningBarriers: textValue, learningStyle: textValue, educationNeeds: textValue }).passthrough().default({}),
-  observation: z.object({ ambulatoryStatus: textValue, bodyType: textValue, posturalGaitDeviations: textValue, swelling: textValue, scarsWounds: textValue, atrophy: textValue, assistiveDevices: textValue, orthoses: textValue, notes: textValue }).passthrough().default({}),
-  palpation: z.object({ temperature: textValue, spasm: textValue, tenderness: textValue, edema: textValue, notes: textValue }).passthrough().default({}),
-  vitals: rowArray, rom: rowArray, romSignificance: textValue, mmt: rowArray, mmtSignificance: textValue, posturalAssessment: rowArray, posturalSignificance: textValue, specialTests: rowArray, painScaleAssessment: z.object({ scale: textValue, location: textValue, score: textValue, reference: textValue }).passthrough().default({}), outcomeMeasures: rowArray, expandedLibrary: z.record(z.any()).optional(), significance: textValue,
+  systemsReview: z.object({ cardiovascularPulmonary: z.any().optional(), integumentary: z.any().optional(), musculoskeletal: z.any().optional(), neuromuscular: z.any().optional(), communication: textValue, affect: textValue, cognition: textValue, learningBarriers: textValue, learningStyle: textValue, educationNeeds: textValue }).passthrough().default(() => ({
+    cardiovascularPulmonary: undefined, integumentary: undefined, musculoskeletal: undefined,
+    neuromuscular: undefined, communication: '', affect: '', cognition: '',
+    learningBarriers: '', learningStyle: '', educationNeeds: '',
+  })),
+  observation: z.object({ ambulatoryStatus: textValue, bodyType: textValue, posturalGaitDeviations: textValue, swelling: textValue, scarsWounds: textValue, atrophy: textValue, assistiveDevices: textValue, orthoses: textValue, notes: textValue }).passthrough().default(() => ({
+    ambulatoryStatus: '', bodyType: '', posturalGaitDeviations: '', swelling: '',
+    scarsWounds: '', atrophy: '', assistiveDevices: '', orthoses: '', notes: '',
+  })),
+  palpation: z.object({ temperature: textValue, spasm: textValue, tenderness: textValue, edema: textValue, notes: textValue }).passthrough().default(() => ({
+    temperature: '', spasm: '', tenderness: '', edema: '', notes: '',
+  })),
+  vitals: rowArray, rom: rowArray, romSignificance: textValue, mmt: rowArray, mmtSignificance: textValue, posturalAssessment: rowArray, posturalSignificance: textValue, specialTests: rowArray, painScaleAssessment: z.object({ scale: textValue, location: textValue, score: textValue, reference: textValue }).passthrough().default(() => ({
+    scale: '', location: '', score: '', reference: '',
+  })), outcomeMeasures: rowArray, expandedLibrary: z.record(z.string(), z.any()).optional(), significance: textValue,
 }).passthrough();
 const goalArray = rowArray.superRefine((rows, ctx) => {
   rows.forEach((row, index) => {
     const sessions = Number(row.sessions);
-    if (row.horizon === 'STG' && sessions > 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'STG must be within 4 sessions or fewer' });
-    if (row.horizon === 'LTG' && sessions > 8) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, 'sessions'], message: 'LTG must be within 8 sessions or fewer' });
+    if (row.horizon === 'STG' && sessions > 4) ctx.addIssue({ code: 'custom', path: [index, 'sessions'], message: 'STG must be within 4 sessions or fewer' });
+    if (row.horizon === 'LTG' && sessions > 8) ctx.addIssue({ code: 'custom', path: [index, 'sessions'], message: 'LTG must be within 8 sessions or fewer' });
   });
 });
 export const assessmentContentSchema = z.object({ diagnosis: textValue, prognosis: textValue, impairments: rowArray, activityLimitations: rowArray, participationRestrictions: rowArray, goals: goalArray, impairmentGoals: goalArray, activityGoals: goalArray, participationGoals: goalArray }).passthrough();

@@ -91,14 +91,24 @@ export function CommandPalette({
         { id: 'nav-students', group: 'Navigation', label: 'Student Management', hint: 'Assigned students', icon: <Users size={16} />, onSelect: go('/students') },
       );
     } else {
-      base.push({
-        id: 'act-new-patient',
-        group: 'Actions',
-        label: 'New Patient Record',
-        hint: 'Start PT examination',
-        icon: <FilePlus2 size={16} />,
-        onSelect: go('/patients/new'),
-      });
+      base.push(
+        {
+          id: 'nav-clinical-instructor',
+          group: 'Navigation',
+          label: 'Clinical Instructor',
+          hint: 'View or join your assigned group',
+          icon: <Users size={16} />,
+          onSelect: go('/students'),
+        },
+        {
+          id: 'act-new-patient',
+          group: 'Actions',
+          label: 'New Patient Record',
+          hint: 'Start PT examination',
+          icon: <FilePlus2 size={16} />,
+          onSelect: go('/patients/new'),
+        },
+      );
     }
 
     const patientMatches: CommandItem[] = (patientsQ.data ?? [])

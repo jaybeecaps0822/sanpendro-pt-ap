@@ -36,10 +36,20 @@ import {
   ROM_CATALOG,
   MMT_CATALOG,
   EXPANDED_LIBRARY,
+  SEED_FAMILY_CONDITIONS,
 } from '@apex/shared';
 
 type Props = { section: string; value: any; onChange: (value: any) => void };
-type Col = { key: string; label: string; type?: 'text' | 'number' | 'select' | 'textarea'; options?: string[]; placeholder?: string };
+type Col = {
+  key: string;
+  label: string;
+  type?: 'text' | 'number' | 'select' | 'textarea' | 'toggle';
+  options?: string[];
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  action?: ReactNode;
+};
 const empty = { SUBJECTIVE: {}, OBJECTIVE: {}, ASSESSMENT: {}, PLAN: {} } as Record<string, any>;
 
 const VITAL_ORDER = ['BP', 'PR', 'RR', 'HR', 'Temperature', 'SpO₂'] as const;
@@ -47,6 +57,22 @@ const OBSERVATION_STATUS_OPTIONS = ['(+)', '(−)', 'Not assessed'] as const;
 type OutcomeMeasureFile = { name: string; url: string };
 type OutcomeMeasureFolder = { name: string; files: readonly OutcomeMeasureFile[] };
 type OutcomeMeasurePerson = { name: string; folders: readonly OutcomeMeasureFolder[] };
+
+export function classifyGestationalAge(weeks: number, days: number) {
+  if (!weeks && !days) return { totalDays: '', classification: '' };
+  const totalDays = weeks * 7 + days;
+  const classification =
+    totalDays < 259
+      ? 'Preterm'
+      : totalDays < 273
+        ? 'Early Term'
+        : totalDays < 287
+          ? 'Full Term'
+          : totalDays < 294
+            ? 'Late Term'
+            : 'Postterm';
+  return { totalDays, classification };
+}
 
 const pdf = (person: string, folder: string, name: string) =>
   `/outcome-measures/${person}/${folder}/${name}`;
@@ -641,6 +667,9 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
   const [mmtSide, setMmtSide] = useState<string>('Right');
   const [mmtGrade, setMmtGrade] = useState<string>('5/5');
   const [outcomeLibraryOpen, setOutcomeLibraryOpen] = useState(false);
+  const [goalPortion, setGoalPortion] = useState<'patientGoals' | 'informantGoals' | 'familyGoals'>('patientGoals');
+  const [developmentalTab, setDevelopmentalTab] = useState<'grossMotor' | 'fineMotor' | 'language' | 'socialSkills'>('grossMotor');
+  const [developmentalMilestoneDraft, setDevelopmentalMilestoneDraft] = useState('');
 
   useEffect(() => {
     const joints = Object.keys(ROM_CATALOG[romRegion]);
@@ -752,10 +781,17 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           w = Number(next.weightKg) || 0;
         next.bmi = h && w ? Number((w / (h / 100) ** 2).toFixed(2)) : '';
       }
+      if (root === 'perinatalHistory' && (k === 'aogWeeks' || k === 'aogDays')) {
+        const weeks = Number(next.aogWeeks) || 0;
+        const days = Number(next.aogDays) || 0;
+        const gestationalAge = classifyGestationalAge(weeks, days);
+        next.aogTotalDays = gestationalAge.totalDays || '';
+        next.gestationalClassification = gestationalAge.classification;
+      }
       set(root, next);
     };
     return (
-      <div className={`grid gap-3 ${columns === 3 ? 'sm:grid-cols-3' : columns === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+      <div className={`grid gap-3 ${columns === 5 ? 'sm:grid-cols-5' : columns === 4 ? 'sm:grid-cols-4' : columns === 3 ? 'sm:grid-cols-3' : columns === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
         {items.map(([k, label, o]) => (
           <label key={k} className="block">
             {!o?.hideLabel && <span className="apex-label">{label}</span>}
@@ -774,6 +810,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 type={o?.type ?? 'text'}
                 min={o?.min}
                 max={o?.max}
+                readOnly={o?.readOnly}
                 value={obj[k] ?? ''}
                 onChange={(e) =>
                   update(k, o?.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)
@@ -785,6 +822,65 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
       </div>
     );
   };
+
+  const updateObject = (root: string, key: string, value: any) =>
+    set(root, { ...(v[root] ?? {}), [key]: value });
+
+  const toggleControl = (
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    options: readonly string[] = ['(+)', '(−)', 'Unknown'],
+  ) => (
+    <div>
+      <span className="apex-label">{label}</span>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(value === option ? '' : option)}
+            className={`grid min-h-8 min-w-8 place-items-center rounded-full px-3 text-[10px] font-bold transition ${
+              value === option
+                ? 'bg-apex-teal text-white'
+                : 'border border-slate-200 text-slate-500 hover:border-apex-teal hover:text-apex-teal'
+            }`}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const checkboxControl = (
+    label: string,
+    options: readonly string[],
+    selected: string[],
+    onChange: (selected: string[]) => void,
+  ) => (
+    <div>
+      <span className="apex-label">{label}</span>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {options.map((option) => {
+          const active = selected.includes(option);
+          return (
+            <label key={option} className="flex items-center gap-2 text-[10px] text-slate-600">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={() =>
+                  onChange(active ? selected.filter((item) => item !== option) : [...selected, option])
+                }
+              />
+              {option}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   const formatLegacyArray = (items: unknown[]): string =>
     items
@@ -842,13 +938,19 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     );
   };
 
-  const table = (key: string, title: string, cols: Col[], sub?: string, seed?: any[]) => {
-    let rows: any[] = v[key] ?? [];
+  const table = (key: string, title: string, cols: Col[], sub?: string, seed?: any[], root?: string) => {
+    const container = root ? v[root] ?? {} : v;
+    let rows: any[] = Array.isArray(container[key]) ? container[key] : [];
     if (!rows.length && seed) rows = seed;
     const update = (i: number, k: string, val: any) => {
       const next = [...rows];
       next[i] = { ...next[i], [k]: val };
-      set(key, next);
+      if (root) set(root, { ...container, [key]: next });
+      else set(key, next);
+    };
+    const replaceRows = (next: any[]) => {
+      if (root) set(root, { ...container, [key]: next });
+      else set(key, next);
     };
     return (
       <div className="overflow-hidden rounded-xl border border-slate-200 text-apex-navy">
@@ -859,7 +961,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => set(key, [...rows, Object.fromEntries(cols.map((c) => [c.key, '']))])}
+            onClick={() => replaceRows([...rows, Object.fromEntries(cols.map((c) => [c.key, '']))])}
             className="apex-btn-ghost px-3 py-1.5 text-[9px]"
           >
             <Icon name="plus" size={12} />
@@ -883,7 +985,25 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                 <tr key={row.id ?? i} className="border-b border-slate-50 last:border-0">
                   {cols.map((c) => (
                     <td key={c.key} className="p-1.5">
-                      {c.type === 'select' ? (
+                      {c.type === 'toggle' ? (
+                        <div className="flex items-center justify-center gap-1">
+                          {(c.options ?? ['(+)', '(−)']).map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              aria-label={`${c.label}: ${option}`}
+                              onClick={() => update(i, c.key, option)}
+                              className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold transition ${
+                                row[c.key] === option
+                                  ? 'bg-apex-teal text-white'
+                                  : 'border border-slate-200 text-slate-500 hover:border-apex-teal hover:text-apex-teal'
+                              }`}
+                            >
+                              {option}
+                            </button>
+                          ))}
+                        </div>
+                      ) : c.type === 'select' ? (
                         <select
                           aria-label={c.label}
                           className="apex-input min-w-24 px-2 py-1.5 text-[10px]"
@@ -896,17 +1016,22 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                           ))}
                         </select>
                       ) : (
-                        <input
-                          aria-label={c.label}
-                          type={c.type ?? 'text'}
-                          min={c.type === 'number' ? 0 : undefined}
-                          className="apex-input min-w-20 px-2 py-1.5 text-[10px]"
-                          placeholder={c.placeholder}
-                          value={row[c.key] ?? ''}
-                          onChange={(e) =>
-                            update(i, c.key, c.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)
-                          }
-                        />
+                        <div className="relative">
+                          <input
+                            aria-label={c.label}
+                            type={c.type ?? 'text'}
+                            min={c.type === 'number' ? 0 : undefined}
+                            className={`apex-input min-w-20 px-2 py-1.5 text-[10px] ${c.action ? 'pr-8' : ''}`}
+                            placeholder={c.placeholder}
+                            value={row[c.key] ?? ''}
+                            onChange={(e) =>
+                              update(i, c.key, c.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)
+                            }
+                          />
+                          {c.action && (
+                            <span className="absolute inset-y-0 right-1 flex items-center">{c.action}</span>
+                          )}
+                        </div>
                       )}
                     </td>
                   ))}
@@ -919,7 +1044,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                           onClick={() => {
                             const next = [...rows];
                             [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                            set(key, next);
+                            replaceRows(next);
                           }}
                           className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-apex-navy"
                         >
@@ -933,7 +1058,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                           onClick={() => {
                             const next = [...rows];
                             [next[i], next[i + 1]] = [next[i + 1], next[i]];
-                            set(key, next);
+                            replaceRows(next);
                           }}
                           className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-apex-navy"
                         >
@@ -943,7 +1068,7 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
                       <button
                         type="button"
                         aria-label="Remove row"
-                        onClick={() => set(key, rows.filter((_, j) => i !== j))}
+                        onClick={() => replaceRows(rows.filter((_, j) => i !== j))}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Icon name="close" size={13} />
@@ -959,7 +1084,24 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
     );
   };
 
-  if (section === 'SUBJECTIVE')
+  if (section === 'SUBJECTIVE') {
+    const maternalHistory = v.maternalHistory ?? {};
+    const prenatalHistory = v.prenatalHistory ?? {};
+    const perinatalHistory = v.perinatalHistory ?? {};
+    const postnatalHistory = v.postnatalHistory ?? {};
+    const nutritionalHistory = v.nutritionalHistory ?? {};
+    const immunizationHistory = v.immunizationHistory ?? {};
+    const developmentalMilestones = v.developmentalMilestones ?? {};
+    const developmentalRows = Array.isArray(developmentalMilestones[developmentalTab])
+      ? developmentalMilestones[developmentalTab]
+      : [];
+    const developmentalTabs = [
+      ['grossMotor', 'S.19.1 · Gross Motor'],
+      ['fineMotor', 'S.19.2 · Fine Motor'],
+      ['language', 'S.19.3 · Language'],
+      ['socialSkills', 'S.19.4 · Social Skills'],
+    ] as const;
+
     return (
       <div className="space-y-4">
         {group(
@@ -972,7 +1114,38 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         )}
         {group(
           'S.3 · Patient’s Goal(s)',
-          field('patientGoals', 'Patient goals', { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' })
+          <div>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {([
+                ['patientGoals', 'Patient’s Goal'],
+                ['informantGoals', 'Informant’s Goal'],
+                ['familyGoals', 'Family’s Goal'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={goalPortion === key}
+                  onClick={() => setGoalPortion(key)}
+                  className={`rounded-full px-3 py-1.5 text-[10px] font-bold transition ${
+                    goalPortion === key
+                      ? 'bg-apex-teal text-white'
+                      : 'border border-slate-200 text-slate-500 hover:border-apex-teal hover:text-apex-teal'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {field(
+              goalPortion,
+              goalPortion === 'patientGoals'
+                ? 'Patient goals'
+                : goalPortion === 'informantGoals'
+                  ? 'Informant’s goals'
+                  : 'Family’s goals',
+              { rows: 3, hideLabel: true, placeholder: 'Enter clinical findings' },
+            )}
+          </div>,
         )}
         {group(
           'S.4 · Prior Level of Function',
@@ -1000,11 +1173,72 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         )}
         {group(
           'S.9 · Family Health History',
-          paragraphField('familyHealthHx', 'Enter clinical findings', 5, 'familyHxSignificance')
+          <div>
+            {table(
+              'familyHealthHx',
+              'Health conditions',
+              [
+                { key: 'condition', label: 'Condition', placeholder: 'Enter condition' },
+                { key: 'patient', label: 'Patient', type: 'toggle', options: ['(+)', '(−)'] },
+                { key: 'paternal', label: 'Paternal', type: 'toggle', options: ['(+)', '(−)'] },
+                { key: 'maternal', label: 'Maternal', type: 'toggle', options: ['(+)', '(−)'] },
+              ],
+              '(+) Positive · (−) Negative',
+              [
+                ...SEED_FAMILY_CONDITIONS.map((condition) => ({
+                  condition,
+                  patient: '(−)',
+                  paternal: '(−)',
+                  maternal: '(−)',
+                })),
+                { condition: '', patient: '', paternal: '', maternal: '' },
+              ],
+            )}
+            <div className="mt-3">
+              {field('familyHxSignificance', 'Clinical significance', {
+                rows: 3,
+                placeholder: 'Enter clinical significance',
+              })}
+            </div>
+          </div>,
         )}
         {group(
           'S.10 · Living Environment',
-          paragraphField('livingEnvironment', 'Enter clinical findings', 5)
+          <div className="space-y-4">
+            {objectFields(
+              'livingEnvironment',
+              [
+                ['residenceType', 'Type of residence', { options: ['House', 'Apartment', 'Condominium', 'Dormitory', 'Other'] }],
+                ['numberStoreys', 'Number of storeys', { options: ['1', '2', '3', '4', '5+'] }],
+                ['livingArrangement', 'Living arrangement', { options: ['Lives alone', 'Lives with family', 'Lives with caregiver', 'Institution', 'Other'] }],
+                ['bedroomLocation', 'Bedroom location', { options: ['Ground floor', 'Second floor', 'Third floor or higher', 'Other'] }],
+                ['livesWith', 'Lives with (please specify)'],
+                ['primaryCaregiverSupport', 'Primary caregiver / support person'],
+              ],
+              3,
+            )}
+            {table(
+              'mobilityDistances',
+              'Household mobility distances',
+              [
+                { key: 'from', label: 'From', placeholder: 'From' },
+                { key: 'to', label: 'To', placeholder: 'To' },
+                { key: 'distance', label: 'Distance', type: 'number', min: 0 },
+                { key: 'unit', label: 'Unit', type: 'select', options: ['Meters', 'Feet', 'Steps'] },
+              ],
+              undefined,
+              [{ from: '', to: '', distance: '', unit: '' }],
+              'livingEnvironment',
+            )}
+            {objectFields(
+              'livingEnvironment',
+              [
+                ['environmentalBarriers', 'Environmental barriers / accessibility', { rows: 3 }],
+                ['additionalNotes', 'Additional notes', { rows: 3 }],
+              ],
+              1,
+            )}
+          </div>,
         )}
         {group(
           'S.11 · Social / Health Habits',
@@ -1035,8 +1269,399 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
             { key: 'findings', label: 'Findings' },
           ])
         )}
+        {group(
+          'Pediatric Case',
+          <div className="flex items-center justify-between gap-4 rounded-xl bg-apex-wash p-3 dark:bg-slate-800/70">
+            <div>
+              <p className="text-[11px] font-bold">Pediatric case</p>
+              <p className="mt-1 text-[9px] text-slate-500">Enable S.15–S.19 pediatric history sections.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(v.pediatricCase)}
+              onClick={() => set('pediatricCase', !v.pediatricCase)}
+              className={`relative h-7 w-12 rounded-full transition ${
+                v.pediatricCase ? 'bg-apex-teal' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${
+                  v.pediatricCase ? 'left-6' : 'left-1'
+                }`}
+              />
+            </button>
+          </div>,
+        )}
+
+        {v.pediatricCase && (
+          <>
+            {group(
+              'S.15 · Maternal History',
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {toggleControl('Diabetes mellitus', maternalHistory.diabetesMellitus ?? '', (value) =>
+                    updateObject('maternalHistory', 'diabetesMellitus', value),
+                  )}
+                  {toggleControl('Hypertension', maternalHistory.hypertension ?? '', (value) =>
+                    updateObject('maternalHistory', 'hypertension', value),
+                  )}
+                  {toggleControl('Smoking', maternalHistory.smoking ?? '', (value) =>
+                    updateObject('maternalHistory', 'smoking', value),
+                  )}
+                  {toggleControl('Alcohol consumption', maternalHistory.alcoholConsumption ?? '', (value) =>
+                    updateObject('maternalHistory', 'alcoholConsumption', value),
+                  )}
+                </div>
+                {table(
+                  'maternalConditions',
+                  'Other maternal conditions',
+                  [
+                    { key: 'condition', label: 'Specify condition', placeholder: 'Specify condition' },
+                    { key: 'status', label: 'Status', type: 'toggle', options: ['(+)', '(−)', 'Unknown'] },
+                  ],
+                  undefined,
+                  [{ condition: '', status: '' }],
+                  'maternalHistory',
+                )}
+                {objectFields(
+                  'maternalHistory',
+                  [
+                    ['gtpalG', 'G (Gravida)', { type: 'number', min: 0 }],
+                    ['gtpalT', 'T (Term)', { type: 'number', min: 0 }],
+                    ['gtpalP', 'P (Preterm)', { type: 'number', min: 0 }],
+                    ['gtpalA', 'A (Abortions / losses)', { type: 'number', min: 0 }],
+                    ['gtpalL', 'L (Living)', { type: 'number', min: 0 }],
+                  ],
+                  5,
+                )}
+                {objectFields(
+                  'maternalHistory',
+                  [['notes', 'Maternal history notes', { rows: 3 }]],
+                  1,
+                )}
+              </div>,
+            )}
+
+            {group(
+              'S.16.1 · Prenatal History',
+              <div className="space-y-4">
+                {table(
+                  'medicationsTaken',
+                  'Medications taken by the mother',
+                  [
+                    { key: 'item', label: 'Medication', placeholder: 'Specify medication' },
+                    { key: 'status', label: 'Status', type: 'toggle', options: ['(+)', '(−)', 'Unknown'] },
+                  ],
+                  undefined,
+                  [{ item: '', status: '' }],
+                  'prenatalHistory',
+                )}
+                {table(
+                  'maternalIllnesses',
+                  'Maternal illnesses during pregnancy',
+                  [
+                    { key: 'item', label: 'Illness', placeholder: 'Specify illness' },
+                    { key: 'status', label: 'Status', type: 'toggle', options: ['(+)', '(−)', 'Unknown'] },
+                  ],
+                  undefined,
+                  [{ item: '', status: '' }],
+                  'prenatalHistory',
+                )}
+                {table(
+                  'traumaAccidents',
+                  'Trauma / accident',
+                  [
+                    { key: 'item', label: 'Trauma / accident', placeholder: 'Specify' },
+                    { key: 'status', label: 'Status', type: 'toggle', options: ['(+)', '(−)', 'Unknown'] },
+                  ],
+                  undefined,
+                  [{ item: '', status: '' }],
+                  'prenatalHistory',
+                )}
+                {objectFields(
+                  'prenatalHistory',
+                  [
+                    [
+                      'maternalAttitude',
+                      'Maternal attitude towards pregnancy',
+                      { options: ['Positive', 'Neutral', 'Negative', 'Unknown'] },
+                    ],
+                  ],
+                )}
+                {toggleControl(
+                  'Prenatal care',
+                  prenatalHistory.prenatalCare ?? '',
+                  (value) => updateObject('prenatalHistory', 'prenatalCare', value),
+                  ['Received', 'Not received', 'Unknown'],
+                )}
+                {objectFields(
+                  'prenatalHistory',
+                  [['notes', 'Prenatal history notes', { rows: 3 }]],
+                  1,
+                )}
+              </div>,
+            )}
+
+            {group(
+              'S.16.2 · Perinatal History',
+              <div className="space-y-4">
+                {objectFields(
+                  'perinatalHistory',
+                  [
+                    ['aogWeeks', 'Age of gestation · Weeks', { type: 'number', min: 0, max: 50 }],
+                    ['aogDays', 'Age of gestation · Days', { type: 'number', min: 0, max: 6 }],
+                    ['aogTotalDays', 'Converted total days', { type: 'number', readOnly: true }],
+                    ['gestationalClassification', 'Gestational classification', { readOnly: true }],
+                  ],
+                  4,
+                )}
+                {objectFields(
+                  'perinatalHistory',
+                  [
+                    [
+                      'natureOfDelivery',
+                      'Nature of delivery',
+                      {
+                        options: ['NSD', 'CS', 'Forceps-assisted', 'Vacuum-assisted', 'Others', 'Unknown'],
+                      },
+                    ],
+                  ],
+                )}
+                {perinatalHistory.natureOfDelivery === 'Others' &&
+                  field('perinatalNatureOther', 'Specify nature of delivery', {
+                    placeholder: 'Specify',
+                  })}
+                {toggleControl(
+                  'Presentation',
+                  perinatalHistory.presentation ?? '',
+                  (value) => updateObject('perinatalHistory', 'presentation', value),
+                  ['Cephalic (Vertex)', 'Face', 'Breech', 'Others'],
+                )}
+                {perinatalHistory.presentation === 'Others' &&
+                  field('perinatalPresentationOther', 'Specify presentation', {
+                    placeholder: 'Specify',
+                  })}
+                {objectFields(
+                  'perinatalHistory',
+                  [
+                    ['apgar1Minute', 'APGAR · 1 minute / 10', { type: 'number', min: 0, max: 10 }],
+                    ['apgar5Minute', 'APGAR · 5 minutes / 10', { type: 'number', min: 0, max: 10 }],
+                  ],
+                )}
+                {perinatalHistory.apgar10Minute === undefined ? (
+                  <button
+                    type="button"
+                    onClick={() => updateObject('perinatalHistory', 'apgar10Minute', '')}
+                    className="apex-btn-ghost px-3 py-2 text-[10px]"
+                  >
+                    + Add 10-minute APGAR score
+                  </button>
+                ) : (
+                  objectFields(
+                    'perinatalHistory',
+                    [['apgar10Minute', 'APGAR · 10 minutes / 10', { type: 'number', min: 0, max: 10 }]],
+                  )
+                )}
+                {objectFields(
+                  'perinatalHistory',
+                  [
+                    ['placeOfDelivery', 'Place of delivery', { options: ['Hospital', 'Birthing Clinic', 'Home', 'Others', 'Unknown'] }],
+                    ['birthAttendant', 'Birth attendant', { options: ['Physician', 'Midwife', 'Nurse', 'Others', 'Unknown'] }],
+                    ['durationOfLabor', 'Duration of labor · hours', { type: 'number', min: 0 }],
+                    ['birthWeight', 'Birth weight · grams', { type: 'number', min: 0 }],
+                  ],
+                )}
+                {checkboxControl(
+                  'Birth / neonatal complications',
+                  [
+                    'None reported',
+                    'Decreased / abnormal movement',
+                    'Cyanosis',
+                    'Meconium staining',
+                    'Meconium aspiration',
+                    'Birth asphyxia',
+                    'Neonatal jaundice',
+                    'Neonatal seizures',
+                    'NICU admission',
+                    'Others',
+                    'Unknown',
+                  ],
+                  perinatalHistory.complications ?? [],
+                  (selected) => updateObject('perinatalHistory', 'complications', selected),
+                )}
+                {perinatalHistory.complications?.includes('Others') &&
+                  table(
+                    'otherComplications',
+                    'Other complications',
+                    [{ key: 'complication', label: 'Specify complication', placeholder: 'Specify complication' }],
+                    undefined,
+                    [{ complication: '' }],
+                    'perinatalHistory',
+                  )}
+                {objectFields(
+                  'perinatalHistory',
+                  [['notes', 'Perinatal history notes', { rows: 3 }]],
+                  1,
+                )}
+              </div>,
+            )}
+
+            {group(
+              'S.16.3 · Postnatal History',
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {toggleControl('Trauma / accident', postnatalHistory.traumaAccident ?? '', (value) =>
+                    updateObject('postnatalHistory', 'traumaAccident', value),
+                  )}
+                  {toggleControl('Illnesses', postnatalHistory.illnesses ?? '', (value) =>
+                    updateObject('postnatalHistory', 'illnesses', value),
+                  )}
+                  {toggleControl('Hospitalization', postnatalHistory.hospitalization ?? '', (value) =>
+                    updateObject('postnatalHistory', 'hospitalization', value),
+                  )}
+                  {toggleControl('Medical intervention', postnatalHistory.medicalIntervention ?? '', (value) =>
+                    updateObject('postnatalHistory', 'medicalIntervention', value),
+                  )}
+                  {toggleControl('Laboratory results', postnatalHistory.laboratoryResults ?? '', (value) =>
+                    updateObject('postnatalHistory', 'laboratoryResults', value),
+                  )}
+                  {toggleControl('Other therapy / treatment received', postnatalHistory.otherTherapy ?? '', (value) =>
+                    updateObject('postnatalHistory', 'otherTherapy', value),
+                  )}
+                </div>
+                {objectFields(
+                  'postnatalHistory',
+                  [['notes', 'Postnatal history notes', { rows: 3 }]],
+                  1,
+                )}
+              </div>,
+            )}
+
+            {group(
+              'S.17 · Nutritional History',
+              <div className="space-y-4">
+                {toggleControl(
+                  'Infant feeding history',
+                  nutritionalHistory.infantFeedingHistory ?? '',
+                  (value) => updateObject('nutritionalHistory', 'infantFeedingHistory', value),
+                  ['Breastfed', 'Formula-fed', 'Mixed feeding'],
+                )}
+                {objectFields(
+                  'nutritionalHistory',
+                  [
+                    ['liquidFood', 'Liquid food'],
+                    ['semiSolidFood', 'Semi-solid food'],
+                    ['solidFood', 'Solid food'],
+                    ['feedingFrequency', 'Feeding frequency'],
+                    ['feedingDifficulties', 'Feeding difficulties / dietary restrictions'],
+                    ['notes', 'Nutritional history notes', { rows: 3 }],
+                  ],
+                  2,
+                )}
+              </div>,
+            )}
+
+            {group(
+              'S.18 · Immunization History',
+              objectFields(
+                'immunizationHistory',
+                [
+                  ['status', 'Immunization status', { options: ['Complete for age', 'Incomplete', 'Unknown'] }],
+                  ['source', 'Source of information', { options: ['Parent / caregiver', 'Health record', 'Medical facility', 'Other', 'Unknown'] }],
+                  ['notes', 'Immunization notes', { rows: 3 }],
+                ],
+                1,
+              ),
+            )}
+
+            {group(
+              'S.19 · Developmental Milestones',
+              <div className="space-y-4">
+                {objectFields(
+                  'developmentalMilestones',
+                  [
+                    ['chronologicalAge', 'Chronological age'],
+                    ['correctedAge', 'Corrected age (if applicable)'],
+                  ],
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {developmentalTabs.map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={developmentalTab === key}
+                      onClick={() => setDevelopmentalTab(key)}
+                      className={`rounded-full px-3 py-2 text-[10px] font-bold ${
+                        developmentalTab === key
+                          ? 'bg-apex-teal text-white'
+                          : 'border border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {table(
+                  developmentalTab,
+                  developmentalTabs.find(([key]) => key === developmentalTab)?.[1] ?? 'Milestones',
+                  [
+                    { key: 'milestone', label: 'Milestone', placeholder: 'Enter milestone' },
+                    { key: 'referenceAge', label: 'Reference age*' },
+                    { key: 'status', label: 'Status', type: 'select', options: ['Achieved', 'Not achieved', 'Not assessed'] },
+                    { key: 'ageAchieved', label: 'Age achieved' },
+                    { key: 'unit', label: 'Unit', type: 'select', options: ['Days', 'Weeks', 'Months', 'Years'] },
+                  ],
+                  undefined,
+                  [{ milestone: '', referenceAge: '', status: '', ageAchieved: '', unit: '' }],
+                  'developmentalMilestones',
+                )}
+                <div className="flex gap-2">
+                  <input
+                    className="apex-input"
+                    value={developmentalMilestoneDraft}
+                    onChange={(e) => setDevelopmentalMilestoneDraft(e.target.value)}
+                    placeholder="Other milestone"
+                  />
+                  <button
+                    type="button"
+                    disabled={!developmentalMilestoneDraft.trim()}
+                    onClick={() => {
+                      set('developmentalMilestones', {
+                        ...developmentalMilestones,
+                        [developmentalTab]: [
+                          ...developmentalRows,
+                          {
+                            milestone: developmentalMilestoneDraft.trim(),
+                            referenceAge: '',
+                            status: '',
+                            ageAchieved: '',
+                            unit: '',
+                          },
+                        ],
+                      });
+                      setDevelopmentalMilestoneDraft('');
+                    }}
+                    className="apex-btn-ghost px-3 py-2 text-[10px]"
+                  >
+                    + Add
+                  </button>
+                </div>
+                {objectFields(
+                  'developmentalMilestones',
+                  [
+                    ['notes', 'Developmental history notes', { rows: 3 }],
+                    ['clinicalSignificance', 'Clinical significance', { rows: 3 }],
+                  ],
+                  1,
+                )}
+              </div>,
+            )}
+          </>
+        )}
       </div>
     );
+  }
 
   if (section === 'OBJECTIVE') {
     const systems = v.systemsReview ?? {};
@@ -2323,24 +2948,28 @@ export function ClinicalSectionEditor({ section, value, onChange }: Props) {
         {group(
           'O.2.8 · Assessment Tools / Outcome Measures',
           table('outcomeMeasures', 'Outcome measures', [
-            { key: 'name', label: 'Name' },
+            {
+              key: 'name',
+              label: 'Name',
+              action: (
+                <button
+                  type="button"
+                  aria-label="Open outcome measure folders"
+                  title="Open outcome measure folders"
+                  onClick={() => setOutcomeLibraryOpen(true)}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-apex-blue transition hover:bg-apex-teal/10 hover:text-apex-teal"
+                >
+                  <Icon name="folder" size={14} />
+                </button>
+              ),
+            },
             { key: 'date', label: 'Assessment date' },
             { key: 'itemScores', label: 'Item scores' },
             { key: 'subscaleScores', label: 'Subscale scores' },
             { key: 'total', label: 'Total' },
             { key: 'scoringReference', label: 'Scoring reference' },
             { key: 'significance', label: 'Significance' },
-          ]),
-          undefined,
-          <button
-            type="button"
-            aria-label="Open outcome measure folders"
-            title="Open outcome measure folders"
-            onClick={() => setOutcomeLibraryOpen(true)}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-apex-blue transition hover:border-apex-teal hover:bg-apex-teal/10 hover:text-apex-teal"
-          >
-            <Icon name="folder" size={15} />
-          </button>
+          ])
         )}
         {group(
           'O.2.9 · Additional Tests and Measures',

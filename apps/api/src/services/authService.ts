@@ -6,6 +6,7 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../lib/jw
 import { sendMail } from '../lib/mailer';
 import { audit } from '../lib/audit';
 import { httpError } from '../lib/http';
+import { generateUniqueInvitationCode } from './studentAssignmentService';
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const randomToken = () => crypto.randomBytes(32).toString('hex');
@@ -23,6 +24,7 @@ const publicUser = (u: any) => ({
   emailVerifiedAt: u.emailVerifiedAt,
   avatarSeed: u.avatarSeed ?? u.email,
   avatarUrl: u.avatarUrl ?? null,
+  invitationCode: u.invitationCode ?? null,
   age: u.age ?? null,
   birthday: u.birthday ? new Date(u.birthday).toISOString().slice(0, 10) : null,
   contactNumber: u.contactNumber ?? null,
@@ -39,11 +41,13 @@ export async function register(input: {
   const existing = await prisma.user.findUnique({ where: { email: input.email } });
   if (existing) throw httpError(409, 'An account with this email already exists');
 
+  const invitationCode =
+    input.role === 'CLINICAL_INSTRUCTOR' ? await generateUniqueInvitationCode() : null;
   const user = await prisma.user.create({
     data: {
       firstName: input.firstName, middleName: input.middleName || null, lastName: input.lastName,
       email: input.email, role: input.role, studentFacultyId: input.studentFacultyId,
-      cohort: input.cohort || null, passwordHash: await hashPassword(input.password),
+      cohort: input.cohort || null, invitationCode, passwordHash: await hashPassword(input.password),
     },
   });
 
