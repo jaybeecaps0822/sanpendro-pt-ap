@@ -1,19 +1,19 @@
-import apexLogo from '../assets/apex-logo.png';
+const apexLogo = '/assets/aistudio/1ccdba00-5487-402c-b783-70360b8ae89a_e2ee39b7.png';
 
 export function Brand({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <div className={compact ? 'flex items-center' : 'flex flex-col items-start'}>
       <div
-        className={`inline-flex items-center justify-center bg-black ${
+        className={`inline-flex items-center justify-center overflow-hidden bg-white ${
           compact
-            ? 'rounded-xl px-2.5 py-1.5 shadow-sm ring-1 ring-slate-200/80'
-            : 'rounded-2xl px-3.5 py-2 shadow-sm ring-1 ring-black/5'
+            ? 'h-10 w-[98px] rounded-xl px-1.5 shadow-sm ring-1 ring-slate-200/90 dark:ring-white/15'
+            : 'h-[52px] w-[128px] rounded-2xl px-2 shadow-[0_10px_28px_-10px_rgba(2,42,75,0.45)] ring-1 ring-white/80'
         }`}
       >
         <img
           src={apexLogo}
           alt="APEX"
-          className={compact ? 'h-7 w-auto object-contain' : 'h-10 w-auto object-contain'}
+          className="h-auto w-full shrink-0 select-none object-contain"
         />
       </div>
       {!compact && (
