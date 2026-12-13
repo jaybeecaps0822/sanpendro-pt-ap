@@ -252,8 +252,8 @@ export function Patients() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-white">Patient records</h2>
-          <p className="mt-1 text-[11px] text-slate-300">
+          <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">Patient records</h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Your clinical documentation and saved drafts, organized in one place.
           </p>
         </div>
@@ -271,7 +271,7 @@ export function Patients() {
 
       <div className="apex-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-          <span className="text-xs font-bold text-apex-navy">
+          <span className="text-xs font-bold text-[var(--text-primary)]">
             {q.isLoading ? '—' : totalCount} record{totalCount === 1 ? '' : 's'}
             {filteredDrafts.length > 0 && (
               <span className="ml-2 text-[10px] font-semibold text-slate-400">
@@ -898,8 +898,8 @@ function NewPatientWizard() {
             <Icon name="back" size={17} />
           </Link>
           <div>
-            <h2 className="font-display text-2xl font-semibold text-white">New patient record</h2>
-            <p className="text-[11px] text-slate-300">
+            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">New patient record</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
               Complete the seven-step examination and documentation flow. Jump to any section at any time.
             </p>
           </div>
@@ -1393,10 +1393,10 @@ export function PatientDetailPage() {
             <Icon name="back" size={17} />
           </button>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-wider text-apex-teal">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-apex-teal">
               {p.patientCode} · Patient record
             </div>
-            <h2 className="font-display text-2xl font-semibold text-white">{p.fullName}</h2>
+            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">{p.fullName}</h2>
           </div>
         </div>
         <button

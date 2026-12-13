@@ -12,6 +12,40 @@
   --apex-teal: #4b95a9;
   --apex-wash: #e9eef3;
   --apex-white: #ffffff;
+  --apex-gold: #f5b301;
+
+  /* Light Mode Semantic Tokens */
+  --bg-canvas: #eef3f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-muted: #e2e8f0;
+  --text-primary: #022a4b;
+  --text-secondary: #475569;
+  --border-subtle: rgba(2, 42, 75, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.65);
+
+  --shadow-card: 0 18px 40px -14px rgba(2, 42, 75, 0.14), 0 2px 6px -1px rgba(2, 42, 75, 0.05);
+  --shadow-pill: 0 12px 32px -10px rgba(2, 42, 75, 0.25);
+  --shadow-clay: 0 20px 44px -16px rgba(2, 42, 75, 0.18), inset 0 2px 4px rgba(255, 255, 255, 0.9), inset 0 -3px 8px rgba(2, 42, 75, 0.05);
+  --shadow-clay-sm: 0 8px 20px -6px rgba(2, 42, 75, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(2, 42, 75, 0.06);
+}
+
+html.dark {
+  --bg-canvas: #041322;
+  --bg-surface: #081e34;
+  --bg-elevated: #0d2a47;
+  --bg-muted: #13375b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --glass-bg: rgba(8, 30, 52, 0.76);
+  --glass-border: rgba(75, 149, 169, 0.22);
+
+  --shadow-card: 0 20px 48px -14px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --shadow-pill: 0 14px 36px -10px rgba(0, 0, 0, 0.6);
+  --shadow-clay: 0 22px 48px -16px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.1), inset 0 -4px 10px rgba(0, 0, 0, 0.35);
+  --shadow-clay-sm: 0 8px 20px -6px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.12), inset 0 -2px 5px rgba(0, 0, 0, 0.3);
 }
 
 html, body, #root {
@@ -21,14 +55,56 @@ html, body, #root {
 
 body {
   font-family: 'Century Gothic', Futura, 'Avenir Next', sans-serif;
-  background: var(--apex-navy);
-  color: var(--apex-navy);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+/* ---------- Ambient gradient mesh ---------- */
+.apex-mesh-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 12% 10%, rgba(75, 149, 169, 0.16) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(13, 71, 105, 0.12) 0px, transparent 46%),
+    radial-gradient(at 82% 88%, rgba(245, 179, 1, 0.07) 0px, transparent 45%);
+}
+
+html.dark .apex-mesh-bg {
+  background-color: #03111f;
+  background-image:
+    radial-gradient(at 15% 10%, rgba(75, 149, 169, 0.18) 0px, transparent 50%),
+    radial-gradient(at 88% 15%, rgba(13, 71, 105, 0.32) 0px, transparent 48%),
+    radial-gradient(at 50% 92%, rgba(2, 42, 75, 0.45) 0px, transparent 55%);
+}
+
+/* ---------- Glassmorphism & Clay surfaces ---------- */
+.apex-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+}
+
+.apex-clay {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-clay);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+}
+
+.apex-clay-icon {
+  box-shadow: var(--shadow-clay-sm);
 }
 
 /* ---------- Reusable APEX surfaces ---------- */
 .apex-card {
-  @apply bg-white text-apex-navy rounded-[1.4rem] shadow-card;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  @apply rounded-[1.5rem] transition-colors duration-200;
 }
 
 .apex-pill-btn {
@@ -37,17 +113,22 @@ body {
 }
 .apex-pill-btn:active { transform: scale(0.98); }
 
-.apex-btn-primary { @apply apex-pill-btn bg-apex-navy text-white hover:bg-apex-blue; }
+.apex-btn-primary {
+  @apply apex-pill-btn bg-apex-navy text-white hover:bg-apex-blue shadow-sm dark:bg-apex-teal dark:text-apex-navy dark:hover:bg-[#5ca9bd];
+}
 .apex-btn-outline-light { @apply apex-pill-btn border border-white/70 text-white hover:bg-white/10; }
 .apex-btn-white { @apply apex-pill-btn bg-white text-apex-navy hover:bg-slate-100; }
-.apex-btn-ghost { @apply apex-pill-btn text-apex-navy hover:bg-apex-wash; }
+.apex-btn-ghost {
+  @apply apex-pill-btn text-apex-navy hover:bg-apex-wash dark:text-slate-200 dark:hover:bg-white/10;
+}
 
 .apex-input {
-  @apply w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-[13px] text-apex-navy
-         placeholder-slate-400 outline-none transition focus:border-apex-teal focus:bg-white focus:ring-2 focus:ring-apex-teal/30;
+  @apply w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-[13px] text-apex-navy
+         placeholder-slate-400 outline-none transition focus:border-apex-teal focus:bg-white focus:ring-2 focus:ring-apex-teal/30
+         dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-900;
 }
 .apex-label {
-  @apply block text-[10px] font-bold uppercase tracking-wide text-apex-blue mb-1;
+  @apply block text-[10px] font-bold uppercase tracking-wide text-apex-blue dark:text-apex-teal mb-1;
 }
 
 .vital-value-input {
@@ -74,19 +155,29 @@ body {
 }
 
 /* scrollbars */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(2,42,75,0.25); border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(2,42,75,0.4); }
+::-webkit-scrollbar-thumb { background: rgba(75, 149, 169, 0.3); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(75, 149, 169, 0.5); }
 
 /* number chips on section cards */
 .section-number {
-  @apply flex items-center justify-center w-6 h-6 rounded-full bg-apex-navy text-white text-[11px] font-bold shrink-0;
+  @apply flex items-center justify-center w-6 h-6 rounded-full bg-apex-navy text-white text-[11px] font-bold shrink-0 dark:bg-apex-teal dark:text-apex-navy;
 }
 
 /* focus visibility for a11y */
 :focus-visible {
   outline: 2px solid var(--apex-teal);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+/* reduced motion accessibility */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
