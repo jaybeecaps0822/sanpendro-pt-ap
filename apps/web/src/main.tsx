@@ -13,6 +13,13 @@ const queryClient = new QueryClient({
   },
 });
 
+const finishSplash = () => {
+  const splash = document.getElementById('apex-splash');
+  if (!splash) return;
+  splash.classList.add('apex-splash--leaving');
+  window.setTimeout(() => splash.classList.add('apex-splash--hidden'), 320);
+};
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -26,6 +33,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </React.StrictMode>,
 );
+
+window.setTimeout(finishSplash, 1500);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () =>

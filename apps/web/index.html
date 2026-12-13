@@ -12,7 +12,34 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
   </head>
   <body>
+    <div id="apex-splash" role="status" aria-label="Loading APEX">
+      <img src="/apex-splash.png" alt="APEX mascot in a wheelchair" />
+    </div>
     <div id="root"></div>
+    <style>
+      #apex-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #022a4b;
+        opacity: 1;
+        transition: opacity 320ms ease;
+      }
+      #apex-splash img {
+        width: min(72vw, 560px);
+        max-height: 82vh;
+        object-fit: contain;
+      }
+      #apex-splash.apex-splash--leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #apex-splash.apex-splash--hidden {
+        display: none;
+      }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
