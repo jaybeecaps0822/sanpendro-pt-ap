@@ -5,7 +5,9 @@ import { AppShell } from './components/AppShell';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ToastProvider } from './components/Toast';
 import { useAuth } from './lib/auth';
+import { PanelRole, refreshSession, setAccessToken, setPanelRole } from './lib/api';
 import { usePreferences } from './lib/preferences';
+import { useEffect, useState } from 'react';
 import { Welcome, Login, Register, ForgotPassword, ResetPassword, VerifyEmail } from './pages/Auth';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -44,6 +46,31 @@ function HomeGate() {
   return user ? <Navigate to="/dashboard" replace /> : <Welcome />;
 }
 
+function PanelEntry({ role }: { role: PanelRole }) {
+  const { user, setUser } = useAuth();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    setPanelRole(role);
+    if (user?.role === role) {
+      setChecking(false);
+      return;
+    }
+    refreshSession()
+      .then((r) => {
+        if (r?.accessToken && r.user?.role === role) {
+          setAccessToken(r.accessToken);
+          setUser(r.user);
+        }
+      })
+      .finally(() => setChecking(false));
+  }, [role, user?.role, setUser]);
+
+  if (checking) return <PageLoader />;
+  if (user?.role === role) return <Navigate to="/dashboard" replace />;
+  return <Navigate to={`/login?role=${role}`} replace />;
+}
+
 export default function App() {
   const { reducedMotion } = usePreferences();
 
@@ -53,6 +80,8 @@ export default function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomeGate />} />
+            <Route path="/student" element={<PanelEntry role="STUDENT" />} />
+            <Route path="/instructor" element={<PanelEntry role="CLINICAL_INSTRUCTOR" />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

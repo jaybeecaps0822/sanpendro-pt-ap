@@ -18,33 +18,42 @@ const refreshLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standar
   skip: (req) => !String(req.headers.cookie ?? '').includes('apex_refresh='),
   message: { error: 'Too many session refreshes — please sign in again' } });
 
+function getPanelParam(req: any): string | undefined {
+  const raw = req.query?.panel ?? req.body?.panel ?? req.headers?.['x-apex-panel'];
+  const val = String(raw ?? '').trim().toUpperCase();
+  if (val === 'STUDENT' || val === 'CLINICAL_INSTRUCTOR') return val;
+  return undefined;
+}
+
 export const authRouter = Router();
 
 authRouter.post('/register', authLimiter, asyncHandler(async (req: any, res: any) => {
   const input = registerSchema.parse(req.body);
   const result = await authService.register(input, ctx(req));
-  setRefreshCookie(res, result.refreshToken);
+  setRefreshCookie(res, result.refreshToken, false, result.user.role);
   res.status(201).json({ user: result.user, accessToken: result.accessToken });
 }));
 
 authRouter.post('/login', loginLimiter, asyncHandler(async (req: any, res: any) => {
   const input = loginSchema.parse(req.body);
   const result = await authService.login(input, ctx(req));
-  setRefreshCookie(res, result.refreshToken, !!input.rememberMe);
+  setRefreshCookie(res, result.refreshToken, !!input.rememberMe, result.user.role);
   res.json({ user: result.user, accessToken: result.accessToken });
 }));
 
 authRouter.post('/refresh', refreshLimiter, asyncHandler(async (req: any, res: any) => {
-  const rawToken = readRefreshCookie(req.headers.cookie) ?? req.body?.refreshToken;
+  const panel = getPanelParam(req);
+  const rawToken = readRefreshCookie(req.headers.cookie, panel) ?? req.body?.refreshToken;
   if (!rawToken) return res.status(204).end();
   const result = await authService.refresh(rawToken, ctx(req));
-  setRefreshCookie(res, result.refreshToken, true);
+  setRefreshCookie(res, result.refreshToken, true, result.user.role);
   res.json({ user: result.user, accessToken: result.accessToken });
 }));
 
 authRouter.post('/logout', asyncHandler(async (req: any, res: any) => {
-  const result = await authService.logout(readRefreshCookie(req.headers.cookie) ?? req.body?.refreshToken, ctx(req));
-  clearRefreshCookie(res);
+  const panel = getPanelParam(req);
+  const result = await authService.logout(readRefreshCookie(req.headers.cookie, panel) ?? req.body?.refreshToken, ctx(req));
+  clearRefreshCookie(res, panel);
   res.json(result);
 }));
 

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { usePreferences } from '../lib/preferences';
-import { api } from '../lib/api';
+import { api, setPanelRole } from '../lib/api';
 import { Brand } from '../components/Brand';
 import mascot from '../assets/mascot.png';
 import spcLogo from '../assets/logo-spc.png';
@@ -14,7 +14,14 @@ import { useToast } from '../components/Toast';
 export function Welcome() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = usePreferences();
-  const selectRole = (role: 'STUDENT' | 'CLINICAL_INSTRUCTOR') => navigate(`/login?role=${role}`);
+  const selectRole = (role: 'STUDENT' | 'CLINICAL_INSTRUCTOR') => {
+    setPanelRole(role);
+    navigate(role === 'STUDENT' ? '/student' : '/instructor');
+  };
+  const openDualWindows = () => {
+    window.open('/student', 'apex-student-window', 'width=1200,height=850,left=20,top=40');
+    window.open('/instructor', 'apex-instructor-window', 'width=1200,height=850,left=660,top=40');
+  };
 
   return (
     <div className="apex-mesh-bg relative min-h-screen text-[var(--text-primary)] md:grid md:place-items-center md:p-8">
@@ -91,6 +98,15 @@ export function Welcome() {
             <p className="mt-8 text-[10px] font-semibold text-white/55">
               San Pedro College · Physical Therapy Department
             </p>
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={openDualWindows}
+                className="inline-flex items-center gap-2 rounded-full border border-apex-teal/45 bg-apex-teal/15 px-4 py-2 text-[11px] font-bold text-apex-teal transition hover:bg-apex-teal/25"
+              >
+                Open Dual Testing Windows (Student + Instructor)
+              </button>
+            </div>
             <div className="mt-6 border-t border-white/15 pt-5 text-xs text-white/70">
               Already have an account?{' '}
               <button
@@ -119,6 +135,11 @@ export function Login() {
   const [error, setError] = useState('');
   const from = (location.state as any)?.from?.pathname ?? '/dashboard';
   const roleParam = new URLSearchParams(location.search).get('role');
+  useEffect(() => {
+    if (roleParam === 'STUDENT' || roleParam === 'CLINICAL_INSTRUCTOR') {
+      setPanelRole(roleParam);
+    }
+  }, [roleParam]);
   const roleLabel =
     roleParam === 'CLINICAL_INSTRUCTOR'
       ? 'Clinical Instructor'

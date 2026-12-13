@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   Command,
+  ExternalLink,
   Home,
   LogOut,
   Menu,
@@ -349,6 +350,22 @@ export function AppShell() {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  window.open(
+                    ci ? '/student' : '/instructor',
+                    ci ? 'apex-student-window' : 'apex-instructor-window',
+                    'width=1200,height=850',
+                  )
+                }
+                title={ci ? 'Open Student Panel in a new window' : 'Open Instructor Panel in a new window'}
+                className="inline-flex items-center gap-1.5 rounded-full border border-apex-teal/40 bg-apex-teal/10 px-3 py-2 text-[11px] font-bold text-apex-teal transition hover:bg-apex-teal/20"
+              >
+                <ExternalLink size={13} />
+                <span>{ci ? 'Student Window' : 'Instructor Window'}</span>
+              </button>
+
               <form onSubmit={submitQuickSearch} className="relative">
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
